@@ -80,31 +80,56 @@ enum EventStatus {
   ENDED
 }
 
+// 카드고릴라 캐시백 탭(/event)의 카드 한 장 = 한 행. 카드사 페이지(/event/detail/N)에서 카드를 누르면 뜨는 상세 창 내용을 그대로 저장한다.
 model Event {
-  id             String      @id @default(cuid())
-  source         String      @default("cardgorilla")
-  sourceId       String // 카드고릴라 쪽 이벤트/카드 식별자
-  sourceUrl      String
+  id             String    @id @default(cuid())
+  source         String    @default("cardgorilla")
+  sourceId       String // 카드고릴라 카드 ID (이미지 주소의 /card/{id}/), 카드가 아닌 항목은 이름 해시
+  sourceUrl      String // 카드사 이벤트 페이지 주소
   issuer         String // 카드사
   cardName       String
-  benefitAmount  Int? // 원
+  sortOrder      Int       @default(0) // 카드사 페이지 안에서의 순서
+  promoText      String? // 목록에 보이는 문구 (예: "28.3만원 혜택")
+  benefitAmount  Int? // promoText에서 뽑은 금액(원)
   annualFee      Int? // 원
+  conditionText  String? // 상세 창 요약 (예: "30만원 이상 이용 시 20만원 캐시백")
+  payoutText     String? // 혜택 제공일 문구
   startsAt       DateTime?
   endsAt         DateTime?
-  rawText        String // 혜택 설명·유의사항 원문 그대로
+  rawText        String // 상세 창 원문 그대로 (혜택 설명·유의사항)
   imagePath      String? // 자체 저장소에 저장한 카드 이미지 경로
   imageSourceUrl String? // 이미지 원본 출처 (삭제 요청 대응용)
   contentHash    String // 변경 감지용
-  status         EventStatus @default(ACTIVE)
-  firstSeenAt    DateTime    @default(now())
-  lastSeenAt     DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
 
-  cards Card[]
+  // 혜택 금액 변동: 직전 금액과 바뀐 시각. 목록에서 ▲/▼로 보여준다.
+  prevBenefitAmount Int?
+  benefitChangedAt  DateTime?
+
+  status      EventStatus @default(ACTIVE)
+  firstSeenAt DateTime    @default(now())
+  lastSeenAt  DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  cards          Card[]
+  benefitChanges EventBenefitChange[]
 
   @@unique([source, sourceId])
   @@index([issuer])
   @@index([status, endsAt])
+}
+
+// 같은 카드의 혜택 금액이 바뀔 때마다 한 줄씩 쌓는다.
+model EventBenefitChange {
+  id         String   @id @default(cuid())
+  eventId    String
+  event      Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  fromAmount Int?
+  toAmount   Int?
+  fromText   String?
+  toText     String?
+  changedAt  DateTime @default(now())
+
+  @@index([eventId, changedAt])
 }
 
 // ---------- 내 카드 ----------
@@ -115,18 +140,18 @@ enum SpendTargetType {
 }
 
 model Card {
-  id      String @id @default(cuid())
+  id      String  @id @default(cuid())
   userId  String
-  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   eventId String?
-  event   Event? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  event   Event?  @relation(fields: [eventId], references: [id], onDelete: SetNull)
 
   issuer   String // 카드사 (BC 계열은 발급사 기준)
   name     String
   issuedAt DateTime
 
   benefitAmount   Int // 받을 혜택(원)
-  annualFee       Int @default(0) // 연회비(원)
+  annualFee       Int             @default(0) // 연회비(원)
   spendTargetType SpendTargetType @default(CUMULATIVE)
   spendTarget     Int // 실적 조건 금액(원). MONTHLY면 한 달 기준
   spendDeadline   DateTime // 실적 마감일

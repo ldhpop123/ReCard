@@ -1,0 +1,12 @@
+# 카드고릴라 수집기. Chromium이 들어 있는 Playwright 공식 이미지를 쓴다.
+# 버전은 package.json의 playwright 버전과 맞춘다.
+FROM mcr.microsoft.com/playwright:v1.65.2-noble
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts
+COPY prisma ./prisma
+COPY prisma7.config.ts tsconfig.json ./
+COPY worker ./worker
+RUN npx prisma generate
+ENV CARD_IMAGE_DIR=/data/card-images
+CMD ["npx", "tsx", "worker/crawl-cardgorilla.ts", "--loop"]

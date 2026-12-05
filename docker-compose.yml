@@ -16,7 +16,7 @@ services:
       timeout: 3s
       retries: 10
 
-  # 아래 두 서비스는 VPS 배포용이다. 로컬 개발은 db만 띄우고 `npm run dev`를 쓴다.
+  # 아래 서비스들은 VPS 배포용이다. 로컬 개발은 db만 띄우고 `npm run dev`를 쓴다.
   # VPS: docker compose --profile app up -d --build
   migrate:
     profiles: ["app"]
@@ -37,6 +37,9 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgresql://recard:recard@db:5432/recard?schema=public
+      CARD_IMAGE_DIR: /data/card-images
+    volumes:
+      - card-images:/data/card-images:ro
     ports:
       # 외부 공개는 리버스 프록시(Tailscale serve 등)가 맡는다. 포트가 겹치면 .env의 WEB_PORT로 바꾼다.
       - "127.0.0.1:${WEB_PORT:-3000}:3000"
@@ -44,5 +47,22 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  # 카드고릴라 캐시백 이벤트 수집기. CRAWL_INTERVAL_HOURS(기본 12시간)마다 반복한다.
+  crawler:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: Dockerfile.crawler
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://recard:recard@db:5432/recard?schema=public
+      CRAWL_INTERVAL_HOURS: ${CRAWL_INTERVAL_HOURS:-12}
+    volumes:
+      - card-images:/data/card-images
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
 volumes:
   db-data:
+  card-images:

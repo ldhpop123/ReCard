@@ -1,0 +1,110 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+import { requireSession } from "@/lib/session";
+import { formatMonthDay, formatWon } from "@/lib/format";
+import { BenefitChange } from "@/components/benefit-change";
+
+export default function EventDetailPage({ params }: PageProps<"/events/[id]">) {
+  return (
+    <main className="mx-auto w-full max-w-2xl px-4 pb-16">
+      <Suspense fallback={<p className="py-10 text-center text-sm text-neutral-400">불러오는 중…</p>}>
+        <EventDetail params={params} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function EventDetail({ params }: { params: PageProps<"/events/[id]">["params"] }) {
+  await requireSession();
+  const { id } = await params;
+  const event = await prisma.event.findUnique({
+    where: { id },
+    include: { benefitChanges: { orderBy: { changedAt: "desc" }, take: 10 } },
+  });
+  if (!event) notFound();
+
+  return (
+    <article>
+      <nav className="pt-6 pb-4">
+        <Link href="/events" className="text-sm text-neutral-500">
+          ← 목록
+        </Link>
+      </nav>
+
+      <div className="flex items-center gap-4">
+        {event.imagePath && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={`/card-images/${event.imagePath}`} alt={event.cardName} className="h-24 w-24 object-contain" />
+        )}
+        <div>
+          <p className="text-sm text-neutral-500">{event.issuer}</p>
+          <h1 className="text-xl font-semibold">{event.cardName}</h1>
+          <div className="mt-1 flex items-center gap-2">
+            <span className="text-lg font-semibold">{event.promoText ?? "-"}</span>
+            <BenefitChange current={event.benefitAmount} previous={event.prevBenefitAmount} />
+          </div>
+        </div>
+      </div>
+
+      <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-xl border border-neutral-200 p-4 text-sm">
+        {event.conditionText && (
+          <>
+            <dt className="text-neutral-500">조건</dt>
+            <dd>{event.conditionText}</dd>
+          </>
+        )}
+        {event.startsAt && event.endsAt && (
+          <>
+            <dt className="text-neutral-500">행사 기간</dt>
+            <dd>
+              {formatMonthDay(event.startsAt)} ~ {formatMonthDay(event.endsAt)}
+            </dd>
+          </>
+        )}
+        {event.payoutText && (
+          <>
+            <dt className="text-neutral-500">혜택 제공일</dt>
+            <dd>{event.payoutText}</dd>
+          </>
+        )}
+      </dl>
+
+      {event.benefitChanges.length > 0 && (
+        <section className="mt-6">
+          <h2 className="text-sm font-medium text-neutral-500">혜택 금액 변동</h2>
+          <ul className="mt-2 space-y-1 text-sm">
+            {event.benefitChanges.map((c) => (
+              <li key={c.id} className="flex justify-between">
+                <span className="text-neutral-500">
+                  {c.changedAt.toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}
+                </span>
+                <span>
+                  {c.fromAmount !== null ? formatWon(c.fromAmount) : "-"} →{" "}
+                  {c.toAmount !== null ? formatWon(c.toAmount) : "-"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="mt-8">
+        <h2 className="text-sm font-medium text-neutral-500">이벤트 원문</h2>
+        <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-neutral-800">
+          {event.rawText || "원문을 가져오지 못했습니다."}
+        </p>
+      </section>
+
+      <a
+        href={event.sourceUrl}
+        target="_blank"
+        rel="noreferrer"
+        className="mt-8 block rounded-xl border border-neutral-900 py-3 text-center text-sm font-medium"
+      >
+        카드고릴라에서 응모·발급하기
+      </a>
+    </article>
+  );
+}
