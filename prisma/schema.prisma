@@ -85,7 +85,7 @@ model Event {
   id             String    @id @default(cuid())
   source         String    @default("cardgorilla")
   sourceId       String // 카드고릴라 카드 ID (이미지 주소의 /card/{id}/), 카드가 아닌 항목은 이름 해시
-  sourceUrl      String // 카드사 이벤트 페이지 주소
+  sourceUrl      String // 카드사 이벤트 페이지 주소 (상세 창 없는 카드는 이동한 카드 상세 페이지)
   issuer         String // 카드사
   cardName       String
   sortOrder      Int       @default(0) // 카드사 페이지 안에서의 순서

@@ -93,7 +93,7 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
       <section className="mt-8">
         <h2 className="text-sm font-medium text-neutral-500">이벤트 원문</h2>
         <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-neutral-800">
-          {event.rawText || "원문을 가져오지 못했습니다."}
+          {event.rawText || "이 카드는 상세 내용이 카드고릴라 카드 페이지에 있습니다. 아래 버튼으로 확인하세요."}
         </p>
       </section>
 

@@ -90,9 +90,18 @@ async function readList(page: Page): Promise<ListItem[]> {
   );
 }
 
+// 페이지에 잠시 머물면 하단 배너 팝업(.bn_layer)이 뜬다. 아래쪽 카드를 가려 클릭을 막고
+// Esc 입력도 가로채므로, 카드를 누르기 전과 상세 창을 닫기 전에 치운다.
+async function dismissBanners(page: Page) {
+  await page.evaluate(() => {
+    document.querySelectorAll(".bn_layer").forEach((el) => el.closest(".q-dialog")?.remove());
+  });
+}
+
 async function openModal(page: Page, index: number): Promise<boolean> {
   // 직전 상세 창이 닫히는 애니메이션 중에 누르면 배경만 눌리고 창이 안 뜰 수 있어 한 번 더 시도한다.
   for (let attempt = 0; attempt < 2; attempt++) {
+    await dismissBanners(page);
     await page.locator(".event_lst .ctnr a").nth(index).click({ timeout: 10_000 });
     const opened = await page
       .locator(".modal-promo .wrap")
@@ -131,6 +140,7 @@ async function readDetail(page: Page, index: number): Promise<Detail | null> {
     });
   } finally {
     // 읽기에 실패해도 상세 창은 꼭 닫는다. 열린 채로 두면 다음 클릭이 막힌다.
+    await dismissBanners(page);
     await page.keyboard.press("Escape");
     await modal.waitFor({ state: "hidden", timeout: 5_000 }).catch(async () => {
       await page.locator(".modal-promo .btn-close").click().catch(() => {});
@@ -184,10 +194,13 @@ async function crawlIssuer(page: Page, { issuer, url }: IssuerPage, runStartedAt
       console.warn(`  [${issuer}] ${item.name}: 상세 창 읽기 실패`, e.message.split("\n")[0]);
       return null;
     });
-    if (!detail) console.warn(`  [${issuer}] ${item.name}: 상세 창 없음 (이전 원문 유지)`);
+    if (!detail) console.warn(`  [${issuer}] ${item.name}: 상세 창 없음 → ${page.url()}`);
 
-    // 카드에 따라 카드사 사이트로 이동해 버리는 경우가 있다. 카드사 페이지로 돌아온다.
+    // 어떤 카드는 상세 창 대신 카드 상세 페이지(/card/detail/N)로 이동한다.
+    // 이동한 주소를 이벤트 링크로 남기고, 카드사 페이지로 돌아온다.
+    let landedUrl: string | null = null;
     if (page.url() !== url) {
+      landedUrl = page.url();
       await page.goto(url, { waitUntil: "networkidle", timeout: 60_000 });
     }
 
@@ -200,7 +213,7 @@ async function crawlIssuer(page: Page, { issuer, url }: IssuerPage, runStartedAt
 
     // 상세 창을 못 읽은 경우에는 목록 정보만 갱신하고, 이전에 저장한 원문·조건·기간은 그대로 둔다.
     const data = {
-      sourceUrl: url,
+      sourceUrl: landedUrl ?? url,
       issuer,
       cardName: item.name,
       sortOrder: i,
