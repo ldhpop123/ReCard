@@ -8,7 +8,7 @@ import { BenefitChange } from "@/components/benefit-change";
 
 export default function EventDetailPage({ params }: PageProps<"/events/[id]">) {
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 pb-16">
+    <main className="mx-auto w-full max-w-2xl px-4 pb-8">
       <Suspense fallback={<p className="py-10 text-center text-sm text-neutral-400">불러오는 중…</p>}>
         <EventDetail params={params} />
       </Suspense>
@@ -97,14 +97,22 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
         </p>
       </section>
 
-      <a
-        href={event.sourceUrl}
-        target="_blank"
-        rel="noreferrer"
-        className="mt-8 block rounded-xl border border-neutral-900 py-3 text-center text-sm font-medium"
-      >
-        카드고릴라에서 응모·발급하기
-      </a>
+      <div className="mt-8 grid gap-2">
+        <Link
+          href={`/cards/new?event=${event.id}`}
+          className="block rounded-xl bg-neutral-900 py-3.5 text-center text-sm font-medium text-white"
+        >
+          이 이벤트로 발급했어요
+        </Link>
+        <a
+          href={event.sourceUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="block rounded-xl border border-neutral-200 py-3.5 text-center text-sm font-medium"
+        >
+          카드고릴라에서 응모·발급하기
+        </a>
+      </div>
     </article>
   );
 }

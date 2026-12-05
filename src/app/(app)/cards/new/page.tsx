@@ -1,0 +1,60 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+import { requireSession } from "@/lib/session";
+import { parseSpendTarget, toDateInput } from "@/lib/issuers";
+import { addMonths } from "@/lib/card-logic";
+import { createCard } from "../actions";
+import { CardForm, type CardFormValues } from "../card-form";
+
+export default function NewCardPage({ searchParams }: PageProps<"/cards/new">) {
+  return (
+    <main className="mx-auto w-full max-w-2xl px-4 pb-8">
+      <header className="pt-6 pb-4">
+        <Link href="/cards" className="text-sm text-neutral-500">
+          ← 내 카드
+        </Link>
+        <h1 className="mt-3 text-xl font-semibold tracking-tight">카드 등록</h1>
+      </header>
+      <Suspense fallback={<p className="py-10 text-center text-sm text-neutral-400">불러오는 중…</p>}>
+        <NewCardForm searchParams={searchParams} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function NewCardForm({ searchParams }: { searchParams: PageProps<"/cards/new">["searchParams"] }) {
+  await requireSession();
+  const { event: eventId } = await searchParams;
+  const event =
+    typeof eventId === "string" ? await prisma.event.findUnique({ where: { id: eventId } }) : null;
+
+  const today = new Date();
+  const values: CardFormValues = {
+    issuer: event?.issuer ?? "",
+    name: event?.cardName ?? "",
+    issuedAt: toDateInput(today),
+    benefitAmount: event?.benefitAmount ?? "",
+    annualFee: event?.annualFee ?? "",
+    spendTargetType: "CUMULATIVE",
+    spendTarget: parseSpendTarget(event?.conditionText ?? null) ?? "",
+    // 이벤트 종료일이 있으면 그날, 없으면 발급일 + 1개월
+    spendDeadline: toDateInput(event?.endsAt ?? addMonths(today, 1)),
+    retentionMonths: 12,
+    reissueBlockMonths: 6,
+    memo: event?.conditionText ? `${event.conditionText}` : "",
+    eventId: event?.id,
+  };
+
+  return (
+    <>
+      {event && (
+        <p className="mb-5 rounded-lg bg-neutral-50 px-3 py-2.5 text-sm text-neutral-600">
+          <b className="font-medium text-neutral-900">{event.cardName}</b> 이벤트로 미리 채웠습니다. 실적 마감일과 유지 조건은
+          원문을 보고 확인하세요.
+        </p>
+      )}
+      <CardForm action={createCard} values={values} submitLabel="등록" />
+    </>
+  );
+}
