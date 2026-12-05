@@ -148,8 +148,11 @@ async function saveImage(name: string, url: string): Promise<string | null> {
     console.warn(`  이미지 건너뜀 (허용하지 않는 주소): ${url}`);
     return null;
   }
+  // 이름은 sourceId(숫자와 영문 소문자)만 받는다. 이미지 폴더 밖으로 나가는 경로는 막는다.
+  if (!/^[a-z0-9_-]+$/i.test(name)) return null;
   const file = `${name}${ext}`;
-  const full = path.join(IMAGE_DIR, file);
+  const full = path.resolve(IMAGE_DIR, file);
+  if (!full.startsWith(path.resolve(IMAGE_DIR) + path.sep)) return null;
   try {
     await access(full);
     return file; // 이미 받아 둔 이미지
@@ -163,6 +166,11 @@ async function saveImage(name: string, url: string): Promise<string | null> {
 }
 
 async function saveEvent(issuer: string, url: string, c: CardEvent, detail: Detail | null, runStartedAt: Date) {
+  // 수집 데이터의 값은 DB 키와 파일 이름에 쓰이므로 형식을 확인한다.
+  if (!Number.isInteger(c.idx) || !/^[a-z0-9_]+$/i.test(c.sort_type)) {
+    console.warn(`  [${issuer}] ${c.name}: 알 수 없는 형식이라 건너뜀 (idx=${c.idx}, sort_type=${c.sort_type})`);
+    return;
+  }
   // 카드는 카드고릴라 카드 ID, 카드가 아닌 항목(자동납부 캐시백 등)은 종류-ID
   const sourceId = c.sort_type === "card" ? String(c.idx) : `${c.sort_type}-${c.idx}`;
   const promoText = c.promo_event_text || c.card_detail_text || null;
