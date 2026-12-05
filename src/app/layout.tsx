@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ReCard",
+  title: "RE:card",
   description: "신규 카드 발급 이벤트의 순이익과 마감일을 챙기는 앱",
 };
 
