@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: recard
+      POSTGRES_PASSWORD: recard
+      POSTGRES_DB: recard
+    ports:
+      - "127.0.0.1:5432:5432" # VPS에서 DB가 외부에 열리지 않게 로컬에만 연다
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U recard -d recard"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # 아래 두 서비스는 VPS 배포용이다. 로컬 개발은 db만 띄우고 `npm run dev`를 쓴다.
+  # VPS: docker compose --profile app up -d --build
+  migrate:
+    profiles: ["app"]
+    build:
+      context: .
+      target: build
+    environment:
+      DATABASE_URL: postgresql://recard:recard@db:5432/recard?schema=public
+    command: ["npx", "prisma", "migrate", "deploy"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    profiles: ["app"]
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://recard:recard@db:5432/recard?schema=public
+    ports:
+      - "127.0.0.1:3000:3000" # 외부 공개는 VPS의 리버스 프록시(HTTPS)가 맡는다
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  db-data:

@@ -1,0 +1,178 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- 로그인 (Better Auth 기본 테이블) ----------
+
+model User {
+  id            String   @id
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  sessions          Session[]
+  accounts          Account[]
+  cards             Card[]
+  pushSubscriptions PushSubscription[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ---------- 카드고릴라에서 수집한 신규 가입 이벤트 ----------
+
+enum EventStatus {
+  ACTIVE
+  ENDED
+}
+
+model Event {
+  id             String      @id @default(cuid())
+  source         String      @default("cardgorilla")
+  sourceId       String // 카드고릴라 쪽 이벤트/카드 식별자
+  sourceUrl      String
+  issuer         String // 카드사
+  cardName       String
+  benefitAmount  Int? // 원
+  annualFee      Int? // 원
+  startsAt       DateTime?
+  endsAt         DateTime?
+  rawText        String // 혜택 설명·유의사항 원문 그대로
+  imagePath      String? // 자체 저장소에 저장한 카드 이미지 경로
+  imageSourceUrl String? // 이미지 원본 출처 (삭제 요청 대응용)
+  contentHash    String // 변경 감지용
+  status         EventStatus @default(ACTIVE)
+  firstSeenAt    DateTime    @default(now())
+  lastSeenAt     DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  cards Card[]
+
+  @@unique([source, sourceId])
+  @@index([issuer])
+  @@index([status, endsAt])
+}
+
+// ---------- 내 카드 ----------
+
+enum SpendTargetType {
+  CUMULATIVE // 기간 내 누적
+  MONTHLY // 매달 채워야 함
+}
+
+model Card {
+  id      String @id @default(cuid())
+  userId  String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId String?
+  event   Event? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+
+  issuer   String // 카드사 (BC 계열은 발급사 기준)
+  name     String
+  issuedAt DateTime
+
+  benefitAmount   Int // 받을 혜택(원)
+  annualFee       Int @default(0) // 연회비(원)
+  spendTargetType SpendTargetType @default(CUMULATIVE)
+  spendTarget     Int // 실적 조건 금액(원). MONTHLY면 한 달 기준
+  spendDeadline   DateTime // 실적 마감일
+
+  retentionMonths    Int @default(6) // 유지 조건(개월)
+  reissueBlockMonths Int @default(6) // 재발급 제한(개월, 해지일 기준)
+
+  benefitReceivedAt     DateTime?
+  benefitReceivedAmount Int?
+  cancelledAt           DateTime?
+
+  checklist Json? // 수령 유의사항 체크리스트 [{ label, done }]
+  memo      String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  spends SpendEntry[]
+
+  @@index([userId])
+  @@index([userId, issuer])
+}
+
+model SpendEntry {
+  id      String   @id @default(cuid())
+  cardId  String
+  card    Card     @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  amount  Int // 원
+  spentAt DateTime
+  note    String?
+
+  createdAt DateTime @default(now())
+
+  @@index([cardId, spentAt])
+}
+
+// ---------- 웹 푸시 구독 ----------
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
