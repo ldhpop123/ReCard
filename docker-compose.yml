@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: recard
       POSTGRES_DB: recard
     ports:
-      - "127.0.0.1:5432:5432" # VPS에서 DB가 외부에 열리지 않게 로컬에만 연다
+      - "127.0.0.1:${DB_PORT:-5432}:5432" # DB는 외부에 열지 않고 로컬에만 연다
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
@@ -38,7 +38,8 @@ services:
     environment:
       DATABASE_URL: postgresql://recard:recard@db:5432/recard?schema=public
     ports:
-      - "127.0.0.1:3000:3000" # 외부 공개는 VPS의 리버스 프록시(HTTPS)가 맡는다
+      # 외부 공개는 리버스 프록시(Tailscale serve 등)가 맡는다. 포트가 겹치면 .env의 WEB_PORT로 바꾼다.
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
     depends_on:
       migrate:
         condition: service_completed_successfully
