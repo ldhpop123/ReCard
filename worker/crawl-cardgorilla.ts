@@ -146,17 +146,29 @@ async function readDetail(page: Page, index: number): Promise<Detail | null> {
   };
 }
 
+// 이미지 주소는 수집한 페이지에서 오므로 카드고릴라 이미지 서버만 받는다.
+const IMAGE_HOSTS = new Set(["d1c5n4ri2guedi.cloudfront.net", "www.card-gorilla.com"]);
+const IMAGE_EXTS = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif"]);
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
 async function saveImage(cardId: string, url: string): Promise<string | null> {
-  const ext = path.extname(new URL(url).pathname) || ".png";
+  const parsed = new URL(url);
+  const ext = (path.extname(parsed.pathname) || ".png").toLowerCase();
+  if (parsed.protocol !== "https:" || !IMAGE_HOSTS.has(parsed.hostname) || !IMAGE_EXTS.has(ext)) {
+    console.warn(`  이미지 건너뜀 (허용하지 않는 주소): ${url}`);
+    return null;
+  }
   const file = `${cardId}${ext}`;
   const full = path.join(IMAGE_DIR, file);
   try {
     await access(full);
     return file; // 이미 받아 둔 이미지
   } catch {}
-  const res = await fetch(url);
-  if (!res.ok) return null;
-  await writeFile(full, Buffer.from(await res.arrayBuffer()));
+  const res = await fetch(parsed, { redirect: "error", signal: AbortSignal.timeout(15_000) });
+  if (!res.ok || !res.headers.get("content-type")?.startsWith("image/")) return null;
+  const body = Buffer.from(await res.arrayBuffer());
+  if (body.length > MAX_IMAGE_BYTES) return null;
+  await writeFile(full, body);
   return file;
 }
 
