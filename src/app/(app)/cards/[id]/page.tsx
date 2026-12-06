@@ -26,6 +26,8 @@ import {
 } from "../actions";
 import { parseChecklist } from "@/lib/checklist";
 import { StatusChip } from "../status-chip";
+import { cardImagePaths } from "@/lib/card-images";
+import { CardThumb } from "@/components/card-thumb";
 import { ConfirmButton } from "../confirm-button";
 
 const input = "rounded-lg border border-neutral-200 bg-white px-3 py-2 text-base outline-none focus:border-neutral-900";
@@ -53,6 +55,7 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
   });
   if (!card) notFound();
 
+  const imagePath = (await cardImagePaths([card])).get(card.id);
   const now = new Date();
   const status = cardStatus(card, now);
   const progress = spendProgress(card, now);
@@ -87,10 +90,7 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
       </nav>
 
       <div className="flex items-center gap-4">
-        {card.event?.imagePath && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={`/card-images/${card.event.imagePath}`} alt="" className="h-20 w-20 object-contain" />
-        )}
+        <CardThumb path={imagePath} size="lg" />
         <div className="min-w-0">
           <p className="text-sm text-neutral-600">{card.issuer}</p>
           <h1 className="text-xl font-semibold">{card.name}</h1>

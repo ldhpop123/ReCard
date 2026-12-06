@@ -5,6 +5,8 @@ import { requireSession } from "@/lib/session";
 import { formatWon } from "@/lib/format";
 import { cardStatus, daysUntil, profit, spendProgress } from "@/lib/card-logic";
 import { StatusChip } from "./status-chip";
+import { cardImagePaths } from "@/lib/card-images";
+import { CardThumb } from "@/components/card-thumb";
 
 export default function CardsPage({ searchParams }: PageProps<"/cards">) {
   return (
@@ -32,6 +34,7 @@ async function CardList({ searchParams }: { searchParams: PageProps<"/cards">["s
     include: { spends: { select: { amount: true, spentAt: true } }, event: { select: { imagePath: true } } },
     orderBy: { issuedAt: "desc" },
   });
+  const images = await cardImagePaths(cards);
   const now = new Date();
   const rows = cards.map((c) => ({ card: c, status: cardStatus(c, now), progress: spendProgress(c, now), profit: profit(c, now) }));
   const active = rows.filter((r) => r.status !== "CANCELLED");
@@ -73,8 +76,9 @@ async function CardList({ searchParams }: { searchParams: PageProps<"/cards">["s
             return (
               <li key={card.id}>
                 <Link href={`/cards/${card.id}`} className="block py-4 active:bg-neutral-50">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
+                  <div className="flex items-center justify-between gap-3">
+                    <CardThumb path={images.get(card.id)} />
+                    <div className="min-w-0 flex-1">
                       <p className="text-xs text-neutral-600">{card.issuer}</p>
                       <p className="truncate font-medium">{card.name}</p>
                     </div>
