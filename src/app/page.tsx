@@ -8,9 +8,9 @@ export default function Home() {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
 
-  // 로그인돼 있으면 바로 이벤트 목록으로 간다.
+  // 로그인돼 있으면 바로 홈으로 간다.
   useEffect(() => {
-    if (session) router.replace("/events");
+    if (session) router.replace("/home");
   }, [session, router]);
 
   return (
@@ -22,7 +22,7 @@ export default function Home() {
       {isPending || session ? null : (
         <button
           className="rounded-xl border border-neutral-200 px-4 py-3.5 font-medium shadow-sm active:bg-neutral-50"
-          onClick={() => authClient.signIn.social({ provider: "google", callbackURL: "/events" })}
+          onClick={() => authClient.signIn.social({ provider: "google", callbackURL: "/home" })}
         >
           Google로 시작하기
         </button>

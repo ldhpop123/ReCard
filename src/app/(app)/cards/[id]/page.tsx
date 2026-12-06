@@ -13,7 +13,18 @@ import {
   retentionEndsAt,
   spendProgress,
 } from "@/lib/card-logic";
-import { addSpend, cancelCard, deleteCard, deleteSpend, markBenefitReceived, undoCardState } from "../actions";
+import {
+  addChecklistItem,
+  addSpend,
+  cancelCard,
+  deleteCard,
+  deleteSpend,
+  markBenefitReceived,
+  removeChecklistItem,
+  toggleChecklistItem,
+  undoCardState,
+} from "../actions";
+import { parseChecklist } from "@/lib/checklist";
 import { StatusChip } from "../status-chip";
 import { ConfirmButton } from "../confirm-button";
 
@@ -154,6 +165,9 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
         )}
       </section>
 
+      {/* 수령 유의사항 체크리스트 */}
+      <Checklist cardId={card.id} value={card.checklist} />
+
       {/* 타임라인 */}
       <section className="mt-8">
         <h2 className="font-medium">날짜</h2>
@@ -232,5 +246,49 @@ function Done({ label, undo }: { label: string; undo: () => Promise<void> }) {
       <span>{label}</span>
       <button className="text-neutral-400">되돌리기</button>
     </form>
+  );
+}
+
+function Checklist({ cardId, value }: { cardId: string; value: unknown }) {
+  const items = parseChecklist(value);
+  const done = items.filter((i) => i.done).length;
+  return (
+    <section className="mt-8">
+      <div className="flex items-baseline justify-between">
+        <h2 className="font-medium">수령 체크리스트</h2>
+        {items.length > 0 && (
+          <span className={`text-sm ${done === items.length ? "text-emerald-600" : "text-neutral-500"}`}>
+            {done}/{items.length}
+          </span>
+        )}
+      </div>
+      <ul className="mt-2">
+        {items.map((item, i) => (
+          <li key={`${i}-${item.label}`} className="flex items-center gap-3 py-1.5">
+            <form action={toggleChecklistItem.bind(null, cardId, i)} className="flex min-w-0 flex-1">
+              <button className="flex min-w-0 flex-1 items-center gap-3 text-left text-sm">
+                <span
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs ${
+                    item.done ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300"
+                  }`}
+                >
+                  {item.done && "✓"}
+                </span>
+                <span className={item.done ? "text-neutral-400 line-through" : ""}>{item.label}</span>
+              </button>
+            </form>
+            <form action={removeChecklistItem.bind(null, cardId, i)}>
+              <button className="text-neutral-300 hover:text-neutral-600" aria-label="항목 삭제">
+                ✕
+              </button>
+            </form>
+          </li>
+        ))}
+      </ul>
+      <form action={addChecklistItem.bind(null, cardId)} className="mt-2 flex gap-2">
+        <input name="label" required maxLength={100} placeholder="항목 추가 (예: 자동이체 등록)" className={`${input} min-w-0 flex-1`} />
+        <button className="shrink-0 rounded-lg border border-neutral-200 px-3 text-sm">추가</button>
+      </form>
+    </section>
   );
 }

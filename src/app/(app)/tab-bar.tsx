@@ -5,6 +5,11 @@ import { usePathname } from "next/navigation";
 
 const TABS = [
   {
+    href: "/home",
+    label: "홈",
+    icon: <path d="M3 11l9-7 9 7M5 9.5V20h5v-6h4v6h5V9.5" />,
+  },
+  {
     href: "/events",
     label: "이벤트",
     icon: (
@@ -15,6 +20,11 @@ const TABS = [
     href: "/cards",
     label: "내 카드",
     icon: <path d="M3 6h18v12H3zM3 10h18M7 15h4" />,
+  },
+  {
+    href: "/issuers",
+    label: "카드사",
+    icon: <path d="M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M2 10l10-6 10 6z" />,
   },
 ] as const;
 

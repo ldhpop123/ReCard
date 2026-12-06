@@ -7,6 +7,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fromDateInput } from "@/lib/issuers";
+import { defaultChecklist, parseChecklist } from "@/lib/checklist";
 
 // Server Action은 직접 POST로도 부를 수 있으므로, 처리마다 로그인과 카드 주인을 확인한다.
 async function userId(): Promise<string> {
@@ -62,10 +63,13 @@ function parseCard(formData: FormData) {
 export async function createCard(formData: FormData) {
   const uid = await userId();
   const data = parseCard(formData);
-  if (data.eventId && !(await prisma.event.findUnique({ where: { id: data.eventId }, select: { id: true } }))) {
-    data.eventId = null;
-  }
-  const card = await prisma.card.create({ data: { ...data, userId: uid } });
+  const event = data.eventId
+    ? await prisma.event.findUnique({ where: { id: data.eventId }, select: { id: true, rawText: true } })
+    : null;
+  if (!event) data.eventId = null;
+  // 수령 유의사항 체크리스트: 이벤트 원문에 나온 조건으로 기본 항목을 만든다.
+  const checklist = defaultChecklist(event?.rawText);
+  const card = await prisma.card.create({ data: { ...data, userId: uid, checklist } });
   redirect(`/cards/${card.id}`);
 }
 
@@ -127,4 +131,34 @@ export async function undoCardState(cardId: string, field: "benefit" | "cancel")
         : { cancelledAt: null },
   });
   refresh();
+}
+
+// ---------- 수령 유의사항 체크리스트 ----------
+
+async function updateChecklist(cardId: string, change: (list: ReturnType<typeof parseChecklist>) => void) {
+  await ownCard(cardId);
+  const card = await prisma.card.findUnique({ where: { id: cardId }, select: { checklist: true } });
+  const list = parseChecklist(card?.checklist);
+  change(list);
+  await prisma.card.update({ where: { id: cardId }, data: { checklist: list } });
+  refresh();
+}
+
+export async function toggleChecklistItem(cardId: string, index: number) {
+  await updateChecklist(cardId, (list) => {
+    if (list[index]) list[index].done = !list[index].done;
+  });
+}
+
+export async function addChecklistItem(cardId: string, formData: FormData) {
+  const label = z.string().trim().min(1).max(100).parse(formData.get("label"));
+  await updateChecklist(cardId, (list) => {
+    if (list.length < 30) list.push({ label, done: false });
+  });
+}
+
+export async function removeChecklistItem(cardId: string, index: number) {
+  await updateChecklist(cardId, (list) => {
+    list.splice(index, 1);
+  });
 }
