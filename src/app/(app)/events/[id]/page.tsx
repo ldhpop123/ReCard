@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/session";
 import { formatMonthDay, formatWon } from "@/lib/format";
-import { BenefitChange } from "@/components/benefit-change";
+import { BenefitChange, NewBadge } from "@/components/benefit-change";
 import { PAYOUT_LABEL } from "@/lib/payout";
 
 export default function EventDetailPage({ params }: PageProps<"/events/[id]">) {
@@ -62,7 +62,7 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
                 label={past[0].month ? `${Number(past[0].month.slice(5))}월` : "이전"}
               />
             ) : (
-              <BenefitChange current={event.benefitAmount} previous={event.prevBenefitAmount} />
+              event.cardKey && <NewBadge />
             )}
           </div>
           {event.promoText && <p className="text-sm text-neutral-500">{event.promoText}</p>}
@@ -135,10 +135,18 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
       )}
 
       <section className="mt-8">
-        <h2 className="text-sm font-medium text-neutral-500">이벤트 원문</h2>
-        <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-neutral-800">
-          {event.rawText || "이 카드는 상세 내용이 카드고릴라 카드 페이지에 있습니다. 아래 버튼으로 확인하세요."}
-        </p>
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-sm font-medium text-neutral-500">이벤트 원문</h2>
+          <a href={event.sourceUrl} target="_blank" rel="noreferrer" className="text-sm text-neutral-900 underline">
+            카드고릴라에서 보기 ↗
+          </a>
+        </div>
+        {event.rawText && (
+          <details className="mt-2 rounded-xl border border-neutral-200 px-4 py-3">
+            <summary className="cursor-pointer text-sm text-neutral-600">원문 펼쳐 보기</summary>
+            <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-neutral-800">{event.rawText}</p>
+          </details>
+        )}
       </section>
 
       <div className="mt-8 grid gap-2">

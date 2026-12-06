@@ -5,7 +5,7 @@ import { requireSession } from "@/lib/session";
 import { formatMonthDay, formatWon } from "@/lib/format";
 import { daysUntil, issuerAvailability, type IssuerAvailability } from "@/lib/card-logic";
 import { isPayoutKey, PAYOUT_KEYS, PAYOUT_LABEL, type PayoutMethodKey } from "@/lib/payout";
-import { BenefitChange } from "@/components/benefit-change";
+import { BenefitChange, NewBadge } from "@/components/benefit-change";
 
 export default function EventsPage({ searchParams }: PageProps<"/events">) {
   return (
@@ -154,11 +154,11 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
                   <p className="text-[11px] text-neutral-400">1차</p>
                   <p className="font-semibold">{e.primaryCashback !== null ? formatWon(e.primaryCashback) : "-"}</p>
                   <div className="mt-0.5 flex items-center justify-end gap-1.5">
-                    {/* 같은 카드의 가장 최근 지난 이벤트 대비. 기록이 없으면 직전 수집 대비 혜택 금액 */}
+                    {/* 같은 카드의 가장 최근 지난 이벤트 대비. 지난 이벤트에 없던 카드는 "신규" */}
                     {prev ? (
                       <BenefitChange current={e.primaryCashback} previous={prev.amount} label={monthLabel(prev.month)} />
                     ) : (
-                      <BenefitChange current={e.benefitAmount} previous={e.prevBenefitAmount} />
+                      e.cardKey && <NewBadge />
                     )}
                     {e.endsAt && <span className="text-xs text-neutral-400">~{formatMonthDay(e.endsAt)}</span>}
                   </div>

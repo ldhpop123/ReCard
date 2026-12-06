@@ -25,3 +25,8 @@ export function BenefitChange({
     </span>
   );
 }
+
+// 지난 이벤트 기록이 없는 카드: 증감 대신 "신규"
+export function NewBadge() {
+  return <span className="inline-flex rounded-full bg-neutral-900 px-2 py-0.5 text-xs font-medium text-white">신규</span>;
+}
