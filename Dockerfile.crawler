@@ -7,6 +7,8 @@ RUN npm ci --ignore-scripts
 COPY prisma ./prisma
 COPY prisma7.config.ts tsconfig.json ./
 COPY worker ./worker
+# 수집기가 웹앱과 함께 쓰는 코드 (카드사 목록, LLM 정리 형식)
+COPY src/lib ./src/lib
 RUN npx prisma generate
 ENV CARD_IMAGE_DIR=/data/card-images
 CMD ["npx", "tsx", "worker/crawl-cardgorilla.ts", "--loop"]

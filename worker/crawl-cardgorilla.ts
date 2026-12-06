@@ -20,6 +20,7 @@ import { chromium, type Page } from "playwright";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { isExcludedIssuer } from "../src/lib/issuers";
+import { summarizeNewEvents } from "./summarize";
 import {
   cardIdFromImage,
   parseAmount,
@@ -404,6 +405,9 @@ async function crawlOnce() {
     data: { status: "ENDED" },
   });
   console.log(`완료: 진행 중 ${total}건 저장, ${ended.count}건 종료 처리`);
+
+  // 원문이 새로 생기거나 바뀐 이벤트만 LLM으로 정리한다.
+  await summarizeNewEvents(prisma).catch((e) => console.error("LLM 정리 실패", e));
 }
 
 async function main() {
