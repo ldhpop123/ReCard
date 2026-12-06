@@ -31,7 +31,7 @@ const TABS = [
 export function TabBar() {
   const pathname = usePathname();
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-neutral-200/70 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+    <nav className="fixed inset-x-0 bottom-0 z-20 bg-neutral-900 pb-[env(safe-area-inset-bottom)]">
       <ul className="mx-auto flex max-w-2xl">
         {TABS.map((t) => {
           const active = pathname.startsWith(t.href);
@@ -39,7 +39,7 @@ export function TabBar() {
             <li key={t.href} className="flex-1">
               <Link
                 href={t.href}
-                className={`flex flex-col items-center gap-1 py-2.5 text-[11px] ${active ? "text-neutral-900" : "text-neutral-500"}`}
+                className={`flex flex-col items-center gap-1 py-2.5 text-[11px] ${active ? "text-white" : "text-neutral-500"}`}
               >
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2 : 1.6} strokeLinejoin="round" strokeLinecap="round" aria-hidden>
                   {t.icon}

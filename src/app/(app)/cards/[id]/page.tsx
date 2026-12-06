@@ -100,7 +100,7 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
         </div>
       </div>
 
-      <section className="mt-6 grid grid-cols-3 divide-x divide-neutral-200/70 rounded-2xl border border-neutral-200 py-4 text-center">
+      <section className="mt-6 grid grid-cols-3 divide-x divide-white/10 rounded-2xl bg-neutral-900 py-4 text-center text-white">
         <Stat label="혜택" value={formatWon(card.benefitReceivedAmount ?? card.benefitAmount)} />
         <Stat label="연회비" value={formatWon(card.annualFee)} />
         <Stat
@@ -238,7 +238,7 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs text-neutral-600">{label}</p>
+      <p className="text-xs text-neutral-400">{label}</p>
       <p className="mt-1 font-semibold">{value}</p>
     </div>
   );

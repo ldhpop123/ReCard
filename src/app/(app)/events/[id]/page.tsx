@@ -198,13 +198,14 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 function SummaryCard({ summary: s }: { summary: Summary }) {
   const p = s.primary;
   return (
-    <section className="mt-6 card p-4">
-      <p className="font-medium">{s.headline}</p>
+    <section className="mt-6 card overflow-hidden p-4">
+      {/* 머리: 한 줄 요약을 어두운 띠에 */}
+      <p className="-mx-4 -mt-4 mb-1 bg-neutral-900 px-4 py-3 font-medium text-white">{s.headline}</p>
 
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
         {(p.cashbackWon !== null || p.condition) && (
           <Row label="1차 혜택">
-            {p.cashbackWon !== null && <b className="font-semibold">{formatWon(p.cashbackWon)}</b>}
+            {p.cashbackWon !== null && <b className="font-semibold text-accent">{formatWon(p.cashbackWon)}</b>}
             {p.condition && <span className="text-neutral-600"> · {p.condition}</span>}
           </Row>
         )}

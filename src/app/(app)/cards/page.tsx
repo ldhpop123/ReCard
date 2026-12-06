@@ -42,10 +42,10 @@ async function CardList({ searchParams }: { searchParams: PageProps<"/cards">["s
 
   return (
     <>
-      <section className="card p-5">
-        <p className="text-sm text-neutral-600">누적 순이익</p>
+      <section className="rounded-2xl bg-neutral-900 p-5 text-white">
+        <p className="text-sm text-neutral-400">누적 순이익</p>
         <p className="mt-1 text-3xl font-semibold tracking-tight">{signedWon(totalNet)}</p>
-        <p className="mt-1 text-sm text-neutral-600">받을 혜택까지 포함하면 {signedWon(totalExpected)}</p>
+        <p className="mt-1 text-sm text-neutral-400">받을 혜택까지 포함하면 {signedWon(totalExpected)}</p>
       </section>
 
       <nav className="mt-4 flex gap-2">

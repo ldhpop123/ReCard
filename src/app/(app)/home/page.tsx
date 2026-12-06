@@ -54,8 +54,8 @@ async function Home() {
 
   return (
     <>
-      <section className="card p-5">
-        <p className="text-sm text-neutral-600">누적 순이익</p>
+      <section className="rounded-2xl bg-neutral-900 p-5 text-white">
+        <p className="text-sm text-neutral-400">누적 순이익</p>
         <p className="mt-1 text-3xl font-semibold tracking-tight">
           {net < 0 ? "−" : net > 0 ? "+" : ""}
           {formatWon(Math.abs(net))}
@@ -124,7 +124,7 @@ async function Home() {
 function Money({ label, value }: { label: string; value: number }) {
   return (
     <div>
-      <dt className="text-xs text-neutral-600">{label}</dt>
+      <dt className="text-xs text-neutral-400">{label}</dt>
       <dd className="mt-0.5 font-medium">{formatWon(value)}</dd>
     </div>
   );
