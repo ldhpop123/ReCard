@@ -8,6 +8,7 @@
   --foreground: #2b2c2f;
   --accent: #b23a3a;
   --accent-soft: #f5e6e6;
+  --accent-light: #e07070; /* 어두운 바탕 위의 빨강 글자 (대비 확보) */
   color-scheme: light;
 }
 
@@ -26,6 +27,7 @@
   --color-neutral-800: #3d3e42;
   --color-neutral-900: #2b2c2f;
   --color-accent-soft: var(--accent-soft);
+  --color-accent-light: var(--accent-light);
   --font-sans: var(--font-geist-sans), "Apple SD Gothic Neo", "Pretendard", system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
 }

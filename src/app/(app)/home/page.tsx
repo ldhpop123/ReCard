@@ -185,18 +185,35 @@ async function Home() {
           <SectionTitle title="지금 받을 수 있는 캐시백" href="/events?available=1" />
           <ul className="-mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-1">
             {top.map((e) => (
-              <li key={e.id} className="w-40 shrink-0 snap-start">
-                <Link href={`/events/${e.id}`} className="card flex h-full flex-col p-3 active:bg-neutral-50">
-                  <div className="flex justify-center rounded-xl bg-neutral-100 py-2">
+              <li key={e.id} className="w-44 shrink-0 snap-start">
+                <Link href={`/events/${e.id}`} className="card flex h-full flex-col overflow-hidden active:bg-neutral-50">
+                  {/* 카드 이미지: 어두운 바탕 위에 */}
+                  <div className="relative flex justify-center bg-neutral-900 py-4">
                     <CardThumb path={e.imagePath} size="lg" />
+                    {e.endsAt && daysUntil(e.endsAt, now) <= 7 && (
+                      <span className="absolute top-2 right-2 rounded-full bg-accent px-2 py-0.5 text-[10px] font-medium text-white">
+                        D-{Math.max(0, daysUntil(e.endsAt, now))}
+                      </span>
+                    )}
                   </div>
-                  <p className="mt-2 text-xs text-neutral-600">
-                    {e.issuer}
-                    {e.payoutMethod && ` · ${PAYOUT_LABEL[e.payoutMethod]}`}
-                  </p>
-                  <p className="line-clamp-2 text-sm font-medium">{e.cardName}</p>
-                  <p className="mt-auto pt-2 text-lg font-semibold text-accent">1차 {formatWon(e.primaryCashback ?? 0)}</p>
-                  {e.endsAt && <p className="text-right text-xs text-neutral-500">~{formatMonthDay(e.endsAt)}</p>}
+                  <div className="flex flex-1 flex-col p-3">
+                    <div className="flex items-center gap-1.5 text-xs text-neutral-600">
+                      <span>{e.issuer}</span>
+                      {e.payoutMethod && (
+                        <span className="rounded-full bg-neutral-100 px-1.5 py-0.5 text-[10px] text-neutral-700">
+                          {PAYOUT_LABEL[e.payoutMethod]}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 line-clamp-2 text-sm font-medium leading-snug">{e.cardName}</p>
+                    <div className="mt-auto flex items-end justify-between pt-3">
+                      <p>
+                        <span className="block text-[11px] text-neutral-500">1차</span>
+                        <span className="text-lg font-semibold leading-none text-accent">{formatWon(e.primaryCashback ?? 0)}</span>
+                      </p>
+                      {e.endsAt && <span className="text-xs text-neutral-500">~{formatMonthDay(e.endsAt)}</span>}
+                    </div>
+                  </div>
                 </Link>
               </li>
             ))}

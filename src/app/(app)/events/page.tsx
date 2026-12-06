@@ -10,9 +10,9 @@ import { BenefitChange, NewBadge } from "@/components/benefit-change";
 export default function EventsPage({ searchParams }: PageProps<"/events">) {
   return (
     <main className="mx-auto w-full max-w-2xl px-4 pb-8">
-      <header className="pt-6 pb-3">
-        <h1 className="text-xl font-semibold tracking-tight">신규 발급 캐시백</h1>
-        <p className="mt-1 text-sm text-neutral-600">1차 캐시백 큰 순 · 카드고릴라 캐시백 이벤트</p>
+      <header className="pt-6 pb-4">
+        <h1 className="text-2xl font-semibold tracking-tight">이벤트</h1>
+        <p className="mt-0.5 text-sm text-neutral-600">신규 발급 캐시백 · 1차 캐시백 큰 순</p>
       </header>
       <Suspense fallback={<p className="py-10 text-center text-sm text-neutral-500">불러오는 중…</p>}>
         <EventList searchParams={searchParams} />
@@ -79,90 +79,126 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
     return <p className="py-10 text-center text-sm text-neutral-500">아직 수집된 이벤트가 없습니다.</p>;
   }
 
+  const best = shown.find((e) => e.primaryCashback !== null);
+  const availableCount = events.filter((e) => canGet(e.issuer)).length;
+
   return (
     <>
+      {/* 요약: 어두운 카드 */}
+      <section className="rounded-3xl bg-neutral-900 p-5 text-white">
+        <div className="flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm text-neutral-400">{f.issuer ?? "전체"} 최고 1차 캐시백</p>
+            <p className="mt-1 text-3xl font-semibold tracking-tight text-accent-light">
+              {best?.primaryCashback != null ? formatWon(best.primaryCashback) : "-"}
+            </p>
+            {best && <p className="mt-1 truncate text-xs text-neutral-400">{best.cardName}</p>}
+          </div>
+          <dl className="shrink-0 text-right text-sm">
+            <dt className="text-xs text-neutral-400">이벤트</dt>
+            <dd className="font-medium">{events.length}개</dd>
+            <dt className="mt-1.5 text-xs text-neutral-400">받을 수 있는</dt>
+            <dd className="font-medium">{availableCount}개</dd>
+          </dl>
+        </div>
+      </section>
+
       {/* 카드사 로고 버튼. 다시 누르면 선택이 풀린다. */}
-      <nav className="grid grid-cols-4 gap-2">
+      <nav className="mt-4 grid grid-cols-4 gap-2">
         {issuers.map((i) => {
           const active = f.issuer === i.name;
           return (
             <Link
               key={i.id}
               href={href({ ...f, issuer: active ? null : i.name })}
-              className={`flex flex-col items-center gap-2 rounded-2xl border px-1 py-3.5 ${
-                active ? "border-neutral-900 bg-white" : "border-transparent bg-white"
+              className={`flex flex-col items-center gap-2 rounded-2xl px-1 py-3.5 ${
+                active ? "bg-neutral-900 text-white" : "card text-neutral-800"
               } ${canGet(i.name) ? "" : "opacity-40"}`}
             >
-              {i.logoPath ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={`/card-images/${i.logoPath}`} alt="" className="h-11 w-11 object-contain" />
-              ) : (
-                <span className="h-11 w-11 rounded-full bg-neutral-100" />
-              )}
-              <span className="w-full truncate text-center text-xs font-medium text-neutral-800">
-                {i.name.replace(/카드$/, "")}
+              <span className={`flex h-12 w-12 items-center justify-center rounded-full ${active ? "bg-white" : "bg-neutral-100"}`}>
+                {i.logoPath ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={`/card-images/${i.logoPath}`} alt="" className="h-9 w-9 object-contain" />
+                ) : null}
               </span>
+              <span className="w-full truncate text-center text-xs font-medium">{i.name.replace(/카드$/, "")}</span>
             </Link>
           );
         })}
       </nav>
 
-      {/* 지급 방식 필터 */}
-      <nav className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4">
+      {/* 지급 방식 + 받을 수 있는 것만 */}
+      <div className="-mx-4 mt-3 flex items-center gap-2 overflow-x-auto px-4">
         <Chip href={href({ ...f, payout: null })} active={!f.payout} label="전체" />
         {PAYOUT_KEYS.map((k) => (
           <Chip key={k} href={href({ ...f, payout: f.payout === k ? null : k })} active={f.payout === k} label={PAYOUT_LABEL[k]} />
         ))}
-      </nav>
+      </div>
 
-      <Link href={href({ ...f, available: !f.available })} className="mt-3 inline-flex items-center gap-2 text-sm text-neutral-600">
-        <span
-          className={`flex h-4 w-4 items-center justify-center rounded border text-[10px] ${
-            f.available ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 bg-white"
-          }`}
-        >
-          {f.available && "✓"}
-        </span>
-        지금 받을 수 있는 것만
-      </Link>
+      <div className="mt-4 flex items-center justify-between">
+        <p className="text-sm text-neutral-700">
+          <b className="font-semibold">{shown.length}</b>개
+        </p>
+        <Link href={href({ ...f, available: !f.available })} className="flex items-center gap-2 text-sm text-neutral-700">
+          받을 수 있는 것만
+          {/* 스위치 */}
+          <span className={`relative h-5 w-9 rounded-full transition-colors ${f.available ? "bg-neutral-900" : "bg-neutral-300"}`}>
+            <span
+              className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${f.available ? "left-[18px]" : "left-0.5"}`}
+            />
+          </span>
+        </Link>
+      </div>
 
-      <p className="mt-4 text-xs text-neutral-500">{shown.length}개</p>
       {shown.length === 0 && (
-        <p className="py-10 text-center text-sm text-neutral-500">조건에 맞는 이벤트가 없습니다.</p>
+        <p className="mt-3 card py-10 text-center text-sm text-neutral-600">조건에 맞는 이벤트가 없습니다.</p>
       )}
 
-      <ul className="divide-y divide-neutral-200/70 card px-4">
+      {/* 이벤트 하나 = 카드 하나 */}
+      <ul className="mt-3 space-y-2">
         {shown.map((e) => {
           const prev = e.cardKey ? lastPast.get(e.cardKey) : undefined;
+          const dday = e.endsAt ? daysUntil(e.endsAt, now) : null;
           return (
             <li key={e.id}>
               <Link
                 href={`/events/${e.id}`}
-                className={`flex items-center gap-4 py-4 active:bg-neutral-50 ${canGet(e.issuer) ? "" : "opacity-40"}`}
+                className={`card flex items-center gap-3 p-3 active:bg-neutral-50 ${canGet(e.issuer) ? "" : "opacity-40"}`}
               >
-                <CardImage path={e.imagePath} alt={e.cardName} />
+                <div className="flex shrink-0 items-center justify-center rounded-xl bg-neutral-100 p-1">
+                  <CardImage path={e.imagePath} alt={e.cardName} />
+                </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs text-neutral-600">
-                    {e.issuer}
-                    {e.payoutMethod && <span className="ml-1.5">· {PAYOUT_LABEL[e.payoutMethod]}</span>}
+                  <div className="flex flex-wrap items-center gap-1 text-xs text-neutral-600">
+                    <span>{e.issuer}</span>
+                    {e.payoutMethod && (
+                      <span className="rounded-full bg-neutral-100 px-1.5 py-0.5 text-[10px] text-neutral-700">
+                        {PAYOUT_LABEL[e.payoutMethod]}
+                      </span>
+                    )}
                     <BlockedNote info={availability.get(e.issuer)} now={now} />
-                  </p>
-                  <p className="truncate font-medium">{e.cardName}</p>
-                  {e.conditionText && <p className="mt-0.5 truncate text-sm text-neutral-600">{e.conditionText}</p>}
+                  </div>
+                  <p className="mt-0.5 truncate font-medium">{e.cardName}</p>
+                  {e.conditionText && <p className="truncate text-xs text-neutral-600">{e.conditionText}</p>}
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="text-[11px] text-neutral-500">1차</p>
-                  <p className="font-semibold text-accent">{e.primaryCashback !== null ? formatWon(e.primaryCashback) : "-"}</p>
-                  <div className="mt-0.5 flex items-center justify-end gap-1.5">
+                  <p className="text-lg font-semibold leading-tight text-accent">
+                    {e.primaryCashback !== null ? formatWon(e.primaryCashback) : "-"}
+                  </p>
+                  <div className="mt-1 flex items-center justify-end gap-1">
                     {/* 같은 카드의 가장 최근 지난 이벤트 대비. 지난 이벤트에 없던 카드는 "신규" */}
                     {prev ? (
                       <BenefitChange current={e.primaryCashback} previous={prev.amount} label={monthLabel(prev.month)} />
                     ) : (
                       e.cardKey && <NewBadge />
                     )}
-                    {e.endsAt && <span className="text-xs text-neutral-500">~{formatMonthDay(e.endsAt)}</span>}
                   </div>
-                  {e.promoText && <p className="mt-0.5 text-[11px] text-neutral-500">{e.promoText}</p>}
+                  {dday !== null && dday >= 0 && (
+                    <p className={`mt-1 text-[11px] ${dday <= 3 ? "font-medium text-accent" : "text-neutral-500"}`}>
+                      ~{e.endsAt && formatMonthDay(e.endsAt)} · D-{dday}
+                    </p>
+                  )}
                 </div>
               </Link>
             </li>
