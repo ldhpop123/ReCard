@@ -17,7 +17,7 @@ export type CardFormValues = {
 };
 
 const input =
-  "w-full rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-base outline-none focus:border-accent";
+  "w-full rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-base outline-none focus:border-neutral-900";
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (

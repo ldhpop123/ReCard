@@ -28,7 +28,7 @@ import { parseChecklist } from "@/lib/checklist";
 import { StatusChip } from "../status-chip";
 import { ConfirmButton } from "../confirm-button";
 
-const input = "rounded-lg border border-neutral-200 bg-white px-3 py-2 text-base outline-none focus:border-accent";
+const input = "rounded-lg border border-neutral-200 bg-white px-3 py-2 text-base outline-none focus:border-neutral-900";
 
 export default function CardDetailPage({ params }: PageProps<"/cards/[id]">) {
   return (
@@ -120,7 +120,7 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
         </div>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-neutral-100">
           <div
-            className={`h-full rounded-full ${progress.met ? "bg-neutral-900" : "bg-accent"}`}
+            className={`h-full rounded-full ${progress.met ? "bg-neutral-500" : "bg-neutral-900"}`}
             style={{ width: `${ratio * 100}%` }}
           />
         </div>
@@ -273,7 +273,7 @@ function Checklist({ cardId, value }: { cardId: string; value: unknown }) {
               <button className="flex min-w-0 flex-1 items-center gap-3 text-left text-sm">
                 <span
                   className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs ${
-                    item.done ? "border-accent bg-accent text-white" : "border-neutral-300 bg-white"
+                    item.done ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 bg-white"
                   }`}
                 >
                   {item.done && "✓"}

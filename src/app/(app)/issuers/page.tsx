@@ -90,7 +90,7 @@ async function IssuerList() {
 }
 
 function StateBadge({ state, days }: { state: "available" | "holding" | "blocked"; days: number }) {
-  if (state === "available") return <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent">가능</span>;
+  if (state === "available") return <span className="rounded-full bg-neutral-900 px-2.5 py-0.5 text-xs font-medium text-white">가능</span>;
   if (state === "holding") return <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-neutral-500">보유 중</span>;
   return <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-neutral-600">D-{Math.max(0, days)}</span>;
 }

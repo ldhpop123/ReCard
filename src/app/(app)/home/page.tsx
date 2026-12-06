@@ -108,7 +108,7 @@ async function Home() {
                     <p className="truncate text-sm font-medium">{e.cardName}</p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="font-semibold">1차 {formatWon(e.primaryCashback ?? 0)}</p>
+                    <p className="font-semibold text-accent">1차 {formatWon(e.primaryCashback ?? 0)}</p>
                     {e.endsAt && <p className="text-xs text-neutral-500">~{formatMonthDay(e.endsAt)}</p>}
                   </div>
                 </Link>

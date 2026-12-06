@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "신규 카드 발급 이벤트의 순이익과 마감일을 챙기는 앱",
     start_url: "/",
     display: "standalone",
-    background_color: "#e9e9ec",
+    background_color: "#f3f2f1",
     theme_color: "#ffffff",
     lang: "ko",
     icons: [

@@ -1,10 +1,10 @@
 import { STATUS_LABEL, type CardStatus } from "@/lib/card-logic";
 
 const STYLE: Record<CardStatus, string> = {
-  // 지금 손이 가야 하는 상태만 빨강, 나머지는 회색 단계
-  SPENDING: "bg-accent text-white",
+  // 해지 가능(돈이 걸린 행동)만 빨강, 나머지는 회색 단계
+  SPENDING: "bg-neutral-900 text-white",
   CANCELABLE: "bg-accent-soft text-accent",
-  WAITING: "bg-neutral-900 text-white",
+  WAITING: "bg-neutral-700 text-white",
   KEEPING: "bg-neutral-200/70 text-neutral-700",
   FAILED: "bg-neutral-200/70 text-neutral-600 line-through",
   CANCELLED: "bg-neutral-200/70 text-neutral-600",

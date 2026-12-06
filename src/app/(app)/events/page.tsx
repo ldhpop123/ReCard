@@ -90,7 +90,7 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
               key={i.id}
               href={href({ ...f, issuer: active ? null : i.name })}
               className={`flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2.5 ${
-                active ? "border-accent bg-white" : "border-transparent bg-white"
+                active ? "border-neutral-900 bg-white" : "border-transparent bg-white"
               } ${canGet(i.name) ? "" : "opacity-40"}`}
             >
               {i.logoPath ? (
@@ -118,7 +118,7 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
       <Link href={href({ ...f, available: !f.available })} className="mt-3 inline-flex items-center gap-2 text-sm text-neutral-600">
         <span
           className={`flex h-4 w-4 items-center justify-center rounded border text-[10px] ${
-            f.available ? "border-accent bg-accent text-white" : "border-neutral-300 bg-white"
+            f.available ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 bg-white"
           }`}
         >
           {f.available && "✓"}
@@ -152,7 +152,7 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="text-[11px] text-neutral-500">1차</p>
-                  <p className="font-semibold">{e.primaryCashback !== null ? formatWon(e.primaryCashback) : "-"}</p>
+                  <p className="font-semibold text-accent">{e.primaryCashback !== null ? formatWon(e.primaryCashback) : "-"}</p>
                   <div className="mt-0.5 flex items-center justify-end gap-1.5">
                     {/* 같은 카드의 가장 최근 지난 이벤트 대비. 지난 이벤트에 없던 카드는 "신규" */}
                     {prev ? (

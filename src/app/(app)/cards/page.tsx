@@ -86,7 +86,7 @@ async function CardList({ searchParams }: { searchParams: PageProps<"/cards">["s
                   {status === "SPENDING" && (
                     <div className="mt-3">
                       <div className="h-1.5 overflow-hidden rounded-full bg-neutral-100">
-                        <div className="h-full rounded-full bg-accent" style={{ width: `${ratio * 100}%` }} />
+                        <div className="h-full rounded-full bg-neutral-900" style={{ width: `${ratio * 100}%` }} />
                       </div>
                       <p className="mt-1.5 flex justify-between text-xs text-neutral-600">
                         <span>

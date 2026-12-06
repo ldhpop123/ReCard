@@ -1,11 +1,13 @@
 @import "tailwindcss";
 
-/* 화이트·그레이 바탕에 레드 하나를 포인트로 쓴다. 기기가 다크 모드여도 밝은 화면을 유지한다. */
+/* 팔레트: 회색이 구조와 가독성(80~90%), 빨강은 주요 버튼·가격·오류에만(10~20%).
+   #f3f2f1 바탕 · #c7c7c9 선 · #8b8d92 보조 글자 · #2b2c2f 본문 · #b23a3a 강조
+   기기가 다크 모드여도 밝은 화면을 유지한다. */
 :root {
-  --background: #e9e9ec; /* 화면 바탕: 진한 회색. 흰 카드가 또렷하게 뜬다 */
-  --foreground: #18181b;
-  --accent: #e5484d; /* 포인트 레드: 주 버튼, 현재 탭, 진행 중, 증가, 신규, 임박 */
-  --accent-soft: #fdeced;
+  --background: #f3f2f1;
+  --foreground: #2b2c2f;
+  --accent: #b23a3a;
+  --accent-soft: #f5e6e6;
   color-scheme: light;
 }
 
@@ -13,6 +15,16 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-accent: var(--accent);
+  --color-neutral-50: #faf9f8;
+  --color-neutral-100: #f3f2f1;
+  --color-neutral-200: #e3e2e2;
+  --color-neutral-300: #c7c7c9;
+  --color-neutral-400: #b0b1b4;
+  --color-neutral-500: #9d9fa3;
+  --color-neutral-600: #8b8d92;
+  --color-neutral-700: #5c5e63;
+  --color-neutral-800: #3d3e42;
+  --color-neutral-900: #2b2c2f;
   --color-accent-soft: var(--accent-soft);
   --font-sans: var(--font-geist-sans), "Apple SD Gothic Neo", "Pretendard", system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);

@@ -57,7 +57,7 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
           <p className="text-sm text-neutral-600">{event.issuer}</p>
           <h1 className="text-xl font-semibold">{event.cardName}</h1>
           <div className="mt-1 flex items-center gap-2">
-            <span className="text-lg font-semibold">
+            <span className="text-lg font-semibold text-accent">
               1차 {event.primaryCashback !== null ? formatWon(event.primaryCashback) : "-"}
             </span>
             {past[0] ? (

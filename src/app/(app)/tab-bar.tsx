@@ -39,7 +39,7 @@ export function TabBar() {
             <li key={t.href} className="flex-1">
               <Link
                 href={t.href}
-                className={`flex flex-col items-center gap-1 py-2.5 text-[11px] ${active ? "text-accent" : "text-neutral-500"}`}
+                className={`flex flex-col items-center gap-1 py-2.5 text-[11px] ${active ? "text-neutral-900" : "text-neutral-500"}`}
               >
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2 : 1.6} strokeLinejoin="round" strokeLinecap="round" aria-hidden>
                   {t.icon}
