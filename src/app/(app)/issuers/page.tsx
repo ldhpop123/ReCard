@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/session";
 import { formatWon } from "@/lib/format";
 import { cardStatus, daysUntil, issuerAvailability } from "@/lib/card-logic";
-import { ISSUERS } from "@/lib/issuers";
+import { ISSUERS, isExcludedIssuer } from "@/lib/issuers";
 
 export default function IssuersPage() {
   return (
@@ -43,7 +43,9 @@ async function IssuerList() {
   const logoBy = new Map(issuers.map((i) => [i.name, i.logoPath]));
 
   // 이벤트가 있는 카드사 → 내 카드가 있는 카드사 → 나머지 순
-  const names = [...new Set([...issuers.map((i) => i.name), ...cards.map((c) => c.issuer), ...ISSUERS])];
+  const names = [...new Set([...issuers.map((i) => i.name), ...cards.map((c) => c.issuer), ...ISSUERS])].filter(
+    (n) => !isExcludedIssuer(n),
+  );
 
   const rows = names.map((name) => {
     const info = availability.get(name);

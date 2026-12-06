@@ -6,11 +6,14 @@ export const ISSUERS = [
   "현대카드",
   "롯데카드",
   "하나카드",
-  "우리카드",
   "NH농협카드",
   "IBK기업은행",
-  "BC카드",
 ] as const;
+
+// 다루지 않는 카드사 (우리카드, BC카드). 수집·목록에서 뺀다.
+export function isExcludedIssuer(name: string): boolean {
+  return /우리|BC|바로카드/i.test(name);
+}
 
 // "30만원 이상 이용 시 20만원 캐시백" → 300000 (실적 조건 금액)
 export function parseSpendTarget(condition: string | null): number | null {

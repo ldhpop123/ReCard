@@ -19,6 +19,7 @@ import path from "node:path";
 import { chromium, type Page } from "playwright";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
+import { isExcludedIssuer } from "../src/lib/issuers";
 import {
   cardIdFromImage,
   parseAmount,
@@ -103,7 +104,8 @@ async function loadIssuers(page: Page): Promise<IssuerPage[]> {
       issuer: t.text.split("\n")[0].replace(/\s*전용관$/, "").trim(),
       corpIdx: Number(t.m[1]),
       url: `${BASE}/event/detail/${t.m[1]}`,
-    }));
+    }))
+    .filter((p) => !isExcludedIssuer(p.issuer)); // 우리카드·BC카드는 다루지 않는다
 
   // 카드사 표(로고 버튼용). 타일 순서대로, 진행 중 이벤트가 있는 카드사만 hasLive.
   await prisma.issuer.updateMany({ data: { hasLive: false } });
@@ -312,7 +314,7 @@ async function crawlPast(page: Page) {
   let saved = 0;
   for (const entry of body.data) {
     const issuer = (entry.title ?? "").replace(/\s*전용관$/, "").trim();
-    if (!issuer || !entry.detail) continue;
+    if (!issuer || !entry.detail || isExcludedIssuer(issuer)) continue;
     for (const { label, modals } of await splitPastByMonth(page, entry.detail)) {
       for (const html of modals) {
         const detail = await parseDetail(page, html);
