@@ -11,7 +11,7 @@ import { parseSummary, type Summary } from "@/lib/summary-schema";
 export default function EventDetailPage({ params }: PageProps<"/events/[id]">) {
   return (
     <main className="mx-auto w-full max-w-2xl px-4 pb-8">
-      <Suspense fallback={<p className="py-10 text-center text-sm text-neutral-400">불러오는 중…</p>}>
+      <Suspense fallback={<p className="py-10 text-center text-sm text-neutral-500">불러오는 중…</p>}>
         <EventDetail params={params} />
       </Suspense>
     </main>
@@ -43,7 +43,7 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
   return (
     <article>
       <nav className="pt-6 pb-4">
-        <Link href="/events" className="text-sm text-neutral-500">
+        <Link href="/events" className="text-sm text-neutral-600">
           ← 목록
         </Link>
       </nav>
@@ -54,7 +54,7 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
           <img src={`/card-images/${event.imagePath}`} alt={event.cardName} className="h-24 w-24 object-contain" />
         )}
         <div>
-          <p className="text-sm text-neutral-500">{event.issuer}</p>
+          <p className="text-sm text-neutral-600">{event.issuer}</p>
           <h1 className="text-xl font-semibold">{event.cardName}</h1>
           <div className="mt-1 flex items-center gap-2">
             <span className="text-lg font-semibold">
@@ -70,23 +70,23 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
               event.cardKey && <NewBadge />
             )}
           </div>
-          {event.promoText && <p className="text-sm text-neutral-500">{event.promoText}</p>}
+          {event.promoText && <p className="text-sm text-neutral-600">{event.promoText}</p>}
         </div>
       </div>
 
       {summary ? (
         <SummaryCard summary={summary} />
       ) : (
-      <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-2xl bg-white p-4 text-sm">
+      <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 card p-4 text-sm">
         {event.conditionText && (
           <>
-            <dt className="text-neutral-500">조건</dt>
+            <dt className="text-neutral-600">조건</dt>
             <dd>{event.conditionText}</dd>
           </>
         )}
         {event.startsAt && event.endsAt && (
           <>
-            <dt className="text-neutral-500">행사 기간</dt>
+            <dt className="text-neutral-600">행사 기간</dt>
             <dd>
               {formatMonthDay(event.startsAt)} ~ {formatMonthDay(event.endsAt)}
             </dd>
@@ -94,13 +94,13 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
         )}
         {event.payoutMethod && (
           <>
-            <dt className="text-neutral-500">지급 방식</dt>
+            <dt className="text-neutral-600">지급 방식</dt>
             <dd>{PAYOUT_LABEL[event.payoutMethod]}</dd>
           </>
         )}
         {event.payoutText && (
           <>
-            <dt className="text-neutral-500">혜택 제공일</dt>
+            <dt className="text-neutral-600">혜택 제공일</dt>
             <dd>{event.payoutText}</dd>
           </>
         )}
@@ -109,12 +109,12 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
 
       {past.length > 0 && (
         <section className="mt-6">
-          <h2 className="text-sm font-medium text-neutral-500">지난 이벤트</h2>
-          <ul className="mt-2 divide-y divide-neutral-100 rounded-2xl bg-white px-4 text-sm">
+          <h2 className="text-sm font-medium text-neutral-600">지난 이벤트</h2>
+          <ul className="mt-2 divide-y divide-neutral-200/70 card px-4 text-sm">
             {past.map((p) => (
               <li key={p.id} className="flex items-baseline justify-between gap-3 py-2">
-                <span className="shrink-0 text-neutral-500">{p.month?.replace("-", ".")}</span>
-                <span className="min-w-0 flex-1 truncate text-neutral-500">{p.conditionText}</span>
+                <span className="shrink-0 text-neutral-600">{p.month?.replace("-", ".")}</span>
+                <span className="min-w-0 flex-1 truncate text-neutral-600">{p.conditionText}</span>
                 <span className="shrink-0 font-medium">
                   1차 {p.primaryCashback !== null ? formatWon(p.primaryCashback) : "-"}
                 </span>
@@ -126,11 +126,11 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
 
       {event.benefitChanges.length > 0 && (
         <section className="mt-6">
-          <h2 className="text-sm font-medium text-neutral-500">혜택 금액 변동</h2>
+          <h2 className="text-sm font-medium text-neutral-600">혜택 금액 변동</h2>
           <ul className="mt-2 space-y-1 text-sm">
             {event.benefitChanges.map((c) => (
               <li key={c.id} className="flex justify-between">
-                <span className="text-neutral-500">
+                <span className="text-neutral-600">
                   {c.changedAt.toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}
                 </span>
                 <span>
@@ -145,13 +145,13 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
 
       <section className="mt-8">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-sm font-medium text-neutral-500">이벤트 원문</h2>
+          <h2 className="text-sm font-medium text-neutral-600">이벤트 원문</h2>
           <a href={event.sourceUrl} target="_blank" rel="noreferrer" className="text-sm text-neutral-900 underline">
             카드고릴라에서 보기 ↗
           </a>
         </div>
         {event.rawText && (
-          <details className="mt-2 rounded-2xl bg-white px-4 py-3">
+          <details className="mt-2 card px-4 py-3">
             <summary className="cursor-pointer text-sm text-neutral-600">원문 펼쳐 보기</summary>
             <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-neutral-800">{event.rawText}</p>
           </details>
@@ -188,7 +188,7 @@ function md(ymd: string | null) {
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <>
-      <dt className="text-neutral-500">{label}</dt>
+      <dt className="text-neutral-600">{label}</dt>
       <dd>{children}</dd>
     </>
   );
@@ -198,7 +198,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 function SummaryCard({ summary: s }: { summary: Summary }) {
   const p = s.primary;
   return (
-    <section className="mt-6 rounded-2xl bg-white p-4">
+    <section className="mt-6 card p-4">
       <p className="font-medium">{s.headline}</p>
 
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
@@ -211,7 +211,7 @@ function SummaryCard({ summary: s }: { summary: Summary }) {
         {(p.spendStart || p.spendEnd) && (
           <Row label="실적 기간">
             {md(p.spendStart) ?? "?"} ~ {md(p.spendEnd) ?? "?"}
-            {p.spendType && <span className="text-neutral-500"> ({p.spendType})</span>}
+            {p.spendType && <span className="text-neutral-600"> ({p.spendType})</span>}
           </Row>
         )}
         {s.applyBy && <Row label="응모 마감">{md(s.applyBy)}</Row>}
@@ -231,7 +231,7 @@ function SummaryCard({ summary: s }: { summary: Summary }) {
 
       {s.requirements.length > 0 && (
         <div className="mt-4">
-          <p className="text-xs font-medium text-neutral-500">꼭 할 일</p>
+          <p className="text-xs font-medium text-neutral-600">꼭 할 일</p>
           <ul className="mt-1 space-y-0.5 text-sm">
             {s.requirements.map((r) => (
               <li key={r}>· {r}</li>
@@ -242,13 +242,13 @@ function SummaryCard({ summary: s }: { summary: Summary }) {
 
       {s.extras.length > 0 && (
         <div className="mt-4">
-          <p className="text-xs font-medium text-neutral-500">추가 혜택</p>
+          <p className="text-xs font-medium text-neutral-600">추가 혜택</p>
           <ul className="mt-1 space-y-0.5 text-sm">
             {s.extras.map((x) => (
               <li key={x.title} className="flex justify-between gap-3">
                 <span className="min-w-0">
                   {x.title}
-                  {x.condition && <span className="text-neutral-500"> · {x.condition}</span>}
+                  {x.condition && <span className="text-neutral-600"> · {x.condition}</span>}
                 </span>
                 {x.cashbackWon !== null && <span className="shrink-0">{formatWon(x.cashbackWon)}</span>}
               </li>
@@ -259,12 +259,12 @@ function SummaryCard({ summary: s }: { summary: Summary }) {
 
       {s.excluded.length > 0 && (
         <div className="mt-4">
-          <p className="text-xs font-medium text-neutral-500">실적·대상 제외</p>
+          <p className="text-xs font-medium text-neutral-600">실적·대상 제외</p>
           <p className="mt-1 text-sm text-neutral-600">{s.excluded.join(" · ")}</p>
         </div>
       )}
 
-      <p className="mt-4 text-xs text-neutral-400">
+      <p className="mt-4 text-xs text-neutral-500">
         AI가 원문을 정리한 내용이라 틀릴 수 있어요. 정확한 조건은 원문을 확인하세요.
         {s.unclear.length > 0 && ` 확실하지 않은 점: ${s.unclear.join(", ")}`}
       </p>

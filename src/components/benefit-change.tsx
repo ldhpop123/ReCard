@@ -16,7 +16,7 @@ export function BenefitChange({
   return (
     <span
       className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-medium ${
-        up ? "bg-accent-soft text-accent" : "bg-neutral-100 text-neutral-500"
+        up ? "bg-accent-soft text-accent" : "bg-neutral-200/70 text-neutral-700"
       }`}
       title={`${label ?? "이전"} ${formatWon(previous)}`}
     >

@@ -10,7 +10,7 @@ import { CardForm } from "../../card-form";
 export default function EditCardPage({ params }: PageProps<"/cards/[id]/edit">) {
   return (
     <main className="mx-auto w-full max-w-2xl px-4 pb-8">
-      <Suspense fallback={<p className="py-10 text-center text-sm text-neutral-400">불러오는 중…</p>}>
+      <Suspense fallback={<p className="py-10 text-center text-sm text-neutral-500">불러오는 중…</p>}>
         <EditCard params={params} />
       </Suspense>
     </main>
@@ -26,7 +26,7 @@ async function EditCard({ params }: { params: PageProps<"/cards/[id]/edit">["par
   return (
     <>
       <header className="pt-6 pb-4">
-        <Link href={`/cards/${card.id}`} className="text-sm text-neutral-500">
+        <Link href={`/cards/${card.id}`} className="text-sm text-neutral-600">
           ← {card.name}
         </Link>
         <h1 className="mt-3 text-xl font-semibold tracking-tight">카드 수정</h1>

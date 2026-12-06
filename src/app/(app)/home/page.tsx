@@ -13,7 +13,7 @@ export default function HomePage() {
       <header className="pt-6 pb-3">
         <h1 className="text-xl font-semibold tracking-tight"><span className="text-accent">RE:</span>card</h1>
       </header>
-      <Suspense fallback={<p className="py-10 text-center text-sm text-neutral-400">불러오는 중…</p>}>
+      <Suspense fallback={<p className="py-10 text-center text-sm text-neutral-500">불러오는 중…</p>}>
         <Home />
       </Suspense>
     </main>
@@ -54,8 +54,8 @@ async function Home() {
 
   return (
     <>
-      <section className="rounded-2xl bg-white p-5">
-        <p className="text-sm text-neutral-500">누적 순이익</p>
+      <section className="card p-5">
+        <p className="text-sm text-neutral-600">누적 순이익</p>
         <p className="mt-1 text-3xl font-semibold tracking-tight">
           {net < 0 ? "−" : net > 0 ? "+" : ""}
           {formatWon(Math.abs(net))}
@@ -70,11 +70,11 @@ async function Home() {
       <section className="mt-8">
         <h2 className="font-medium">챙길 것</h2>
         {agenda.length === 0 ? (
-          <p className="mt-3 rounded-2xl bg-white px-4 py-5 text-center text-sm text-neutral-500">
+          <p className="mt-3 card px-4 py-5 text-center text-sm text-neutral-600">
             {cards.length === 0 ? "카드를 등록하면 마감일과 할 일을 여기서 알려드려요." : "앞으로 2주 안에 챙길 일이 없어요."}
           </p>
         ) : (
-          <ul className="mt-2 divide-y divide-neutral-100 rounded-2xl bg-white px-4">
+          <ul className="mt-2 divide-y divide-neutral-200/70 card px-4">
             {agenda.map((item) => (
               <AgendaRow key={item.key} item={item} now={now} />
             ))}
@@ -86,11 +86,11 @@ async function Home() {
         <section className="mt-8">
           <div className="flex items-baseline justify-between">
             <h2 className="font-medium">지금 받을 수 있는 캐시백</h2>
-            <Link href="/events?available=1" className="text-sm text-neutral-500">
+            <Link href="/events?available=1" className="text-sm text-neutral-600">
               전체 보기
             </Link>
           </div>
-          <ul className="mt-2 divide-y divide-neutral-100 rounded-2xl bg-white px-4">
+          <ul className="mt-2 divide-y divide-neutral-200/70 card px-4">
             {top.map((e) => (
               <li key={e.id}>
                 <Link href={`/events/${e.id}`} className="flex items-center gap-3 py-3 active:bg-neutral-50">
@@ -101,7 +101,7 @@ async function Home() {
                     <div className="h-12 w-12 shrink-0 rounded-md bg-neutral-100" />
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs text-neutral-500">
+                    <p className="text-xs text-neutral-600">
                       {e.issuer}
                       {e.payoutMethod && ` · ${PAYOUT_LABEL[e.payoutMethod]}`}
                     </p>
@@ -109,7 +109,7 @@ async function Home() {
                   </div>
                   <div className="shrink-0 text-right">
                     <p className="font-semibold">1차 {formatWon(e.primaryCashback ?? 0)}</p>
-                    {e.endsAt && <p className="text-xs text-neutral-400">~{formatMonthDay(e.endsAt)}</p>}
+                    {e.endsAt && <p className="text-xs text-neutral-500">~{formatMonthDay(e.endsAt)}</p>}
                   </div>
                 </Link>
               </li>
@@ -124,7 +124,7 @@ async function Home() {
 function Money({ label, value }: { label: string; value: number }) {
   return (
     <div>
-      <dt className="text-xs text-neutral-500">{label}</dt>
+      <dt className="text-xs text-neutral-600">{label}</dt>
       <dd className="mt-0.5 font-medium">{formatWon(value)}</dd>
     </div>
   );
@@ -144,9 +144,9 @@ function AgendaRow({ item, now }: { item: AgendaItem; now: Date }) {
         <span className={`h-2 w-2 shrink-0 rounded-full ${TONE[item.tone]}`} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{item.text}</p>
-          <p className="truncate text-xs text-neutral-500">{item.title}</p>
+          <p className="truncate text-xs text-neutral-600">{item.title}</p>
         </div>
-        <span className={`shrink-0 text-sm ${item.tone === "urgent" ? "font-medium text-accent" : "text-neutral-500"}`}>
+        <span className={`shrink-0 text-sm ${item.tone === "urgent" ? "font-medium text-accent" : "text-neutral-600"}`}>
           {days === null ? "지금" : days <= 0 ? "오늘" : `D-${days}`}
         </span>
       </Link>

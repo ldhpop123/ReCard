@@ -33,7 +33,7 @@ const input = "rounded-lg border border-neutral-200 bg-white px-3 py-2 text-base
 export default function CardDetailPage({ params }: PageProps<"/cards/[id]">) {
   return (
     <main className="mx-auto w-full max-w-2xl px-4 pb-8">
-      <Suspense fallback={<p className="py-10 text-center text-sm text-neutral-400">불러오는 중…</p>}>
+      <Suspense fallback={<p className="py-10 text-center text-sm text-neutral-500">불러오는 중…</p>}>
         <CardDetail params={params} />
       </Suspense>
     </main>
@@ -78,10 +78,10 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
   return (
     <article>
       <nav className="flex items-center justify-between pt-6 pb-4 text-sm">
-        <Link href="/cards" className="text-neutral-500">
+        <Link href="/cards" className="text-neutral-600">
           ← 내 카드
         </Link>
-        <Link href={`/cards/${card.id}/edit`} className="text-neutral-500">
+        <Link href={`/cards/${card.id}/edit`} className="text-neutral-600">
           수정
         </Link>
       </nav>
@@ -92,7 +92,7 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
           <img src={`/card-images/${card.event.imagePath}`} alt="" className="h-20 w-20 object-contain" />
         )}
         <div className="min-w-0">
-          <p className="text-sm text-neutral-500">{card.issuer}</p>
+          <p className="text-sm text-neutral-600">{card.issuer}</p>
           <h1 className="text-xl font-semibold">{card.name}</h1>
           <div className="mt-1.5">
             <StatusChip status={status} />
@@ -100,7 +100,7 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
         </div>
       </div>
 
-      <section className="mt-6 grid grid-cols-3 divide-x divide-neutral-100 rounded-2xl border border-neutral-200 py-4 text-center">
+      <section className="mt-6 grid grid-cols-3 divide-x divide-neutral-200/70 rounded-2xl border border-neutral-200 py-4 text-center">
         <Stat label="혜택" value={formatWon(card.benefitReceivedAmount ?? card.benefitAmount)} />
         <Stat label="연회비" value={formatWon(card.annualFee)} />
         <Stat
@@ -113,7 +113,7 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
       <section className="mt-8">
         <div className="flex items-baseline justify-between">
           <h2 className="font-medium">실적</h2>
-          <span className="text-sm text-neutral-500">
+          <span className="text-sm text-neutral-600">
             {card.spendTargetType === "MONTHLY" ? "매달 " : ""}
             {formatWon(card.spendTarget)} · ~{fmtDate(card.spendDeadline)}
           </span>
@@ -135,7 +135,7 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
         {progress.months && (
           <ul className="mt-2 flex flex-wrap gap-1.5 text-xs">
             {progress.months.map((m) => (
-              <li key={m.month} className={`rounded-full px-2 py-0.5 ${m.met ? "bg-neutral-900 text-white" : "bg-white text-neutral-500"}`}>
+              <li key={m.month} className={`rounded-full px-2 py-0.5 ${m.met ? "bg-neutral-900 text-white" : "bg-white text-neutral-600"}`}>
                 {m.month.slice(5)}월 {formatWon(m.spent)}
               </li>
             ))}
@@ -151,10 +151,10 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
         )}
 
         {card.spends.length > 0 && (
-          <ul className="mt-3 divide-y divide-neutral-100 rounded-2xl bg-white px-4 text-sm">
+          <ul className="mt-3 divide-y divide-neutral-200/70 card px-4 text-sm">
             {card.spends.map((s) => (
               <li key={s.id} className="flex items-center justify-between py-2">
-                <span className="text-neutral-500">{fmtDate(s.spentAt)}</span>
+                <span className="text-neutral-600">{fmtDate(s.spentAt)}</span>
                 <span className="flex items-center gap-3">
                   {formatWon(s.amount)}
                   <form action={deleteSpend.bind(null, card.id, s.id)}>
@@ -177,11 +177,11 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
         <h2 className="font-medium">날짜</h2>
         <ol className="mt-3 space-y-2 border-l border-neutral-200 pl-4 text-sm">
           {timeline.map((t) => (
-            <li key={t.label} className={`relative ${t.date <= now ? "text-neutral-400" : ""}`}>
+            <li key={t.label} className={`relative ${t.date <= now ? "text-neutral-500" : ""}`}>
               <span className={`absolute -left-[21px] top-1.5 h-2 w-2 rounded-full ${t.date <= now ? "bg-neutral-300" : "bg-neutral-900"}`} />
               <span className="inline-block w-24">{t.label}</span>
               {fmtDate(t.date)}
-              {t.date > now && <span className="ml-2 text-neutral-400">D-{daysUntil(t.date, now)}</span>}
+              {t.date > now && <span className="ml-2 text-neutral-500">D-{daysUntil(t.date, now)}</span>}
             </li>
           ))}
         </ol>
@@ -221,7 +221,7 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
       )}
 
       {card.event && (
-        <Link href={`/events/${card.event.id}`} className="mt-8 block text-sm text-neutral-500 underline">
+        <Link href={`/events/${card.event.id}`} className="mt-8 block text-sm text-neutral-600 underline">
           이벤트 원문 보기
         </Link>
       )}
@@ -238,7 +238,7 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs text-neutral-500">{label}</p>
+      <p className="text-xs text-neutral-600">{label}</p>
       <p className="mt-1 font-semibold">{value}</p>
     </div>
   );
@@ -248,7 +248,7 @@ function Done({ label, undo }: { label: string; undo: () => Promise<void> }) {
   return (
     <form action={undo} className="flex items-center justify-between rounded-xl bg-white px-3 py-2.5 text-sm">
       <span>{label}</span>
-      <button className="text-neutral-400">되돌리기</button>
+      <button className="text-neutral-500">되돌리기</button>
     </form>
   );
 }
@@ -261,7 +261,7 @@ function Checklist({ cardId, value }: { cardId: string; value: unknown }) {
       <div className="flex items-baseline justify-between">
         <h2 className="font-medium">수령 체크리스트</h2>
         {items.length > 0 && (
-          <span className={`text-sm ${done === items.length ? "text-neutral-900" : "text-neutral-500"}`}>
+          <span className={`text-sm ${done === items.length ? "text-neutral-900" : "text-neutral-600"}`}>
             {done}/{items.length}
           </span>
         )}
@@ -278,7 +278,7 @@ function Checklist({ cardId, value }: { cardId: string; value: unknown }) {
                 >
                   {item.done && "✓"}
                 </span>
-                <span className={item.done ? "text-neutral-400 line-through" : ""}>{item.label}</span>
+                <span className={item.done ? "text-neutral-500 line-through" : ""}>{item.label}</span>
               </button>
             </form>
             <form action={removeChecklistItem.bind(null, cardId, i)}>

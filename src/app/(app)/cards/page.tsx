@@ -15,7 +15,7 @@ export default function CardsPage({ searchParams }: PageProps<"/cards">) {
           + 등록
         </Link>
       </header>
-      <Suspense fallback={<p className="py-10 text-center text-sm text-neutral-400">불러오는 중…</p>}>
+      <Suspense fallback={<p className="py-10 text-center text-sm text-neutral-500">불러오는 중…</p>}>
         <CardList searchParams={searchParams} />
       </Suspense>
     </main>
@@ -42,10 +42,10 @@ async function CardList({ searchParams }: { searchParams: PageProps<"/cards">["s
 
   return (
     <>
-      <section className="rounded-2xl bg-white p-5">
-        <p className="text-sm text-neutral-500">누적 순이익</p>
+      <section className="card p-5">
+        <p className="text-sm text-neutral-600">누적 순이익</p>
         <p className="mt-1 text-3xl font-semibold tracking-tight">{signedWon(totalNet)}</p>
-        <p className="mt-1 text-sm text-neutral-500">받을 혜택까지 포함하면 {signedWon(totalExpected)}</p>
+        <p className="mt-1 text-sm text-neutral-600">받을 혜택까지 포함하면 {signedWon(totalExpected)}</p>
       </section>
 
       <nav className="mt-4 flex gap-2">
@@ -54,7 +54,7 @@ async function CardList({ searchParams }: { searchParams: PageProps<"/cards">["s
       </nav>
 
       {shown.length === 0 ? (
-        <div className="py-14 text-center text-sm text-neutral-400">
+        <div className="py-14 text-center text-sm text-neutral-500">
           {showCancelled ? "해지한 카드가 없습니다." : (
             <>
               등록한 카드가 없습니다.
@@ -66,7 +66,7 @@ async function CardList({ searchParams }: { searchParams: PageProps<"/cards">["s
           )}
         </div>
       ) : (
-        <ul className="mt-2 divide-y divide-neutral-100 rounded-2xl bg-white px-4">
+        <ul className="mt-2 divide-y divide-neutral-200/70 card px-4">
           {shown.map(({ card, status, progress, profit: p }) => {
             const ratio = progress.target > 0 ? Math.min(1, progress.spent / progress.target) : 1;
             const dday = daysUntil(card.spendDeadline, now);
@@ -75,7 +75,7 @@ async function CardList({ searchParams }: { searchParams: PageProps<"/cards">["s
                 <Link href={`/cards/${card.id}`} className="block py-4 active:bg-neutral-50">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-xs text-neutral-500">{card.issuer}</p>
+                      <p className="text-xs text-neutral-600">{card.issuer}</p>
                       <p className="truncate font-medium">{card.name}</p>
                     </div>
                     <div className="shrink-0 text-right">
@@ -88,7 +88,7 @@ async function CardList({ searchParams }: { searchParams: PageProps<"/cards">["s
                       <div className="h-1.5 overflow-hidden rounded-full bg-neutral-100">
                         <div className="h-full rounded-full bg-accent" style={{ width: `${ratio * 100}%` }} />
                       </div>
-                      <p className="mt-1.5 flex justify-between text-xs text-neutral-500">
+                      <p className="mt-1.5 flex justify-between text-xs text-neutral-600">
                         <span>
                           {formatWon(progress.spent)} / {formatWon(progress.target)}
                           {card.spendTargetType === "MONTHLY" && " (이번 달)"}

@@ -12,9 +12,9 @@ export default function EventsPage({ searchParams }: PageProps<"/events">) {
     <main className="mx-auto w-full max-w-2xl px-4 pb-8">
       <header className="pt-6 pb-3">
         <h1 className="text-xl font-semibold tracking-tight">신규 발급 캐시백</h1>
-        <p className="mt-1 text-sm text-neutral-500">1차 캐시백 큰 순 · 카드고릴라 캐시백 이벤트</p>
+        <p className="mt-1 text-sm text-neutral-600">1차 캐시백 큰 순 · 카드고릴라 캐시백 이벤트</p>
       </header>
-      <Suspense fallback={<p className="py-10 text-center text-sm text-neutral-400">불러오는 중…</p>}>
+      <Suspense fallback={<p className="py-10 text-center text-sm text-neutral-500">불러오는 중…</p>}>
         <EventList searchParams={searchParams} />
       </Suspense>
     </main>
@@ -76,7 +76,7 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
     .filter((e) => !f.available || canGet(e.issuer));
 
   if (events.length === 0) {
-    return <p className="py-10 text-center text-sm text-neutral-400">아직 수집된 이벤트가 없습니다.</p>;
+    return <p className="py-10 text-center text-sm text-neutral-500">아직 수집된 이벤트가 없습니다.</p>;
   }
 
   return (
@@ -126,12 +126,12 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
         지금 받을 수 있는 것만
       </Link>
 
-      <p className="mt-4 text-xs text-neutral-400">{shown.length}개</p>
+      <p className="mt-4 text-xs text-neutral-500">{shown.length}개</p>
       {shown.length === 0 && (
-        <p className="py-10 text-center text-sm text-neutral-400">조건에 맞는 이벤트가 없습니다.</p>
+        <p className="py-10 text-center text-sm text-neutral-500">조건에 맞는 이벤트가 없습니다.</p>
       )}
 
-      <ul className="divide-y divide-neutral-100 rounded-2xl bg-white px-4">
+      <ul className="divide-y divide-neutral-200/70 card px-4">
         {shown.map((e) => {
           const prev = e.cardKey ? lastPast.get(e.cardKey) : undefined;
           return (
@@ -142,16 +142,16 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
               >
                 <CardImage path={e.imagePath} alt={e.cardName} />
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs text-neutral-500">
+                  <p className="text-xs text-neutral-600">
                     {e.issuer}
                     {e.payoutMethod && <span className="ml-1.5">· {PAYOUT_LABEL[e.payoutMethod]}</span>}
                     <BlockedNote info={availability.get(e.issuer)} now={now} />
                   </p>
                   <p className="truncate font-medium">{e.cardName}</p>
-                  {e.conditionText && <p className="mt-0.5 truncate text-sm text-neutral-500">{e.conditionText}</p>}
+                  {e.conditionText && <p className="mt-0.5 truncate text-sm text-neutral-600">{e.conditionText}</p>}
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className="text-[11px] text-neutral-400">1차</p>
+                  <p className="text-[11px] text-neutral-500">1차</p>
                   <p className="font-semibold">{e.primaryCashback !== null ? formatWon(e.primaryCashback) : "-"}</p>
                   <div className="mt-0.5 flex items-center justify-end gap-1.5">
                     {/* 같은 카드의 가장 최근 지난 이벤트 대비. 지난 이벤트에 없던 카드는 "신규" */}
@@ -160,9 +160,9 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
                     ) : (
                       e.cardKey && <NewBadge />
                     )}
-                    {e.endsAt && <span className="text-xs text-neutral-400">~{formatMonthDay(e.endsAt)}</span>}
+                    {e.endsAt && <span className="text-xs text-neutral-500">~{formatMonthDay(e.endsAt)}</span>}
                   </div>
-                  {e.promoText && <p className="mt-0.5 text-[11px] text-neutral-400">{e.promoText}</p>}
+                  {e.promoText && <p className="mt-0.5 text-[11px] text-neutral-500">{e.promoText}</p>}
                 </div>
               </Link>
             </li>
@@ -184,7 +184,7 @@ function LastSeen({ events }: { events: { lastSeenAt: Date }[] }) {
   const last = events.reduce<Date | null>((max, e) => (!max || e.lastSeenAt > max ? e.lastSeenAt : max), null);
   if (!last) return null;
   return (
-    <p className="mt-6 text-center text-xs text-neutral-400">
+    <p className="mt-6 text-center text-xs text-neutral-500">
       마지막 수집 {last.toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })} · 출처 카드고릴라
     </p>
   );
@@ -193,7 +193,7 @@ function LastSeen({ events }: { events: { lastSeenAt: Date }[] }) {
 // 재발급 제한 중인 카드사: "보유 중" 또는 "D-20 후 가능"
 function BlockedNote({ info, now }: { info: IssuerAvailability | undefined; now: Date }) {
   if (!info || info.available) return null;
-  return <span className="ml-1.5 text-neutral-400">· {info.holding ? "보유 중" : `D-${daysUntil(info.availableAt, now)} 후 가능`}</span>;
+  return <span className="ml-1.5 text-neutral-500">· {info.holding ? "보유 중" : `D-${daysUntil(info.availableAt, now)} 후 가능`}</span>;
 }
 
 function Chip({ href, label, active }: { href: string; label: string; active: boolean }) {

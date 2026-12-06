@@ -11,9 +11,9 @@ export default function IssuersPage() {
     <main className="mx-auto w-full max-w-2xl px-4 pb-8">
       <header className="pt-6 pb-3">
         <h1 className="text-xl font-semibold tracking-tight">카드사 현황</h1>
-        <p className="mt-1 text-sm text-neutral-500">카드사마다 지금 신규 혜택을 받을 수 있는지</p>
+        <p className="mt-1 text-sm text-neutral-600">카드사마다 지금 신규 혜택을 받을 수 있는지</p>
       </header>
-      <Suspense fallback={<p className="py-10 text-center text-sm text-neutral-400">불러오는 중…</p>}>
+      <Suspense fallback={<p className="py-10 text-center text-sm text-neutral-500">불러오는 중…</p>}>
         <IssuerList />
       </Suspense>
     </main>
@@ -56,7 +56,7 @@ async function IssuerList() {
   });
 
   return (
-    <ul className="divide-y divide-neutral-100 rounded-2xl bg-white px-4">
+    <ul className="divide-y divide-neutral-200/70 card px-4">
       {rows.map((r) => (
         <li key={r.name}>
           <Link
@@ -67,13 +67,13 @@ async function IssuerList() {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={`/card-images/${logoBy.get(r.name)}`} alt="" className="h-9 w-9 shrink-0 object-contain" />
             ) : (
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-xs text-neutral-500">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-xs text-neutral-600">
                 {r.name.slice(0, 1)}
               </span>
             )}
             <div className="min-w-0 flex-1">
               <p className="font-medium">{r.name}</p>
-              <p className="truncate text-xs text-neutral-500">
+              <p className="truncate text-xs text-neutral-600">
                 {r.state === "available" && (r.mine.length ? "제한 기간 끝남" : "보유 이력 없음")}
                 {r.state === "holding" &&
                   `보유 중 ${r.holding.map((c) => c.name).join(", ")} · 해지 후 ${r.info ? fmtDate(r.info.availableAt) : ""}쯤 가능`}
@@ -91,6 +91,6 @@ async function IssuerList() {
 
 function StateBadge({ state, days }: { state: "available" | "holding" | "blocked"; days: number }) {
   if (state === "available") return <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent">가능</span>;
-  if (state === "holding") return <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-neutral-400">보유 중</span>;
+  if (state === "holding") return <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-neutral-500">보유 중</span>;
   return <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-neutral-600">D-{Math.max(0, days)}</span>;
 }

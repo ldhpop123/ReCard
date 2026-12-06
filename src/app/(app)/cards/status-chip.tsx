@@ -5,9 +5,9 @@ const STYLE: Record<CardStatus, string> = {
   SPENDING: "bg-accent text-white",
   CANCELABLE: "bg-accent-soft text-accent",
   WAITING: "bg-neutral-900 text-white",
-  KEEPING: "bg-neutral-100 text-neutral-600",
-  FAILED: "bg-neutral-100 text-neutral-400 line-through",
-  CANCELLED: "bg-neutral-100 text-neutral-400",
+  KEEPING: "bg-neutral-200/70 text-neutral-700",
+  FAILED: "bg-neutral-200/70 text-neutral-600 line-through",
+  CANCELLED: "bg-neutral-200/70 text-neutral-600",
 };
 
 export function StatusChip({ status }: { status: CardStatus }) {

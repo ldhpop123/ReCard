@@ -12,12 +12,12 @@ export default function NewCardPage({ searchParams }: PageProps<"/cards/new">) {
   return (
     <main className="mx-auto w-full max-w-2xl px-4 pb-8">
       <header className="pt-6 pb-4">
-        <Link href="/cards" className="text-sm text-neutral-500">
+        <Link href="/cards" className="text-sm text-neutral-600">
           ← 내 카드
         </Link>
         <h1 className="mt-3 text-xl font-semibold tracking-tight">카드 등록</h1>
       </header>
-      <Suspense fallback={<p className="py-10 text-center text-sm text-neutral-400">불러오는 중…</p>}>
+      <Suspense fallback={<p className="py-10 text-center text-sm text-neutral-500">불러오는 중…</p>}>
         <NewCardForm searchParams={searchParams} />
       </Suspense>
     </main>
@@ -68,7 +68,7 @@ async function NewCardForm({ searchParams }: { searchParams: PageProps<"/cards/n
         <p className="mb-5 rounded-xl bg-white px-3 py-2.5 text-sm text-neutral-600">
           <b className="font-medium text-neutral-900">{event.cardName}</b> 이벤트로 미리 채웠습니다
           {summary ? " (AI 정리 기준)" : ""}. 실적 마감일과 유지 조건은 원문을 보고 확인하세요.
-          {info?.annualFeeText && <span className="mt-1 block text-neutral-500">연회비: {info.annualFeeText}</span>}
+          {info?.annualFeeText && <span className="mt-1 block text-neutral-600">연회비: {info.annualFeeText}</span>}
         </p>
       )}
       <CardForm action={createCard} values={values} submitLabel="등록" />
