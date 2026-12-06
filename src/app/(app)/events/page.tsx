@@ -117,7 +117,7 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
             >
               {i.logoPath ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={`/card-images/${i.logoPath}`} alt="" className="h-16 w-auto object-contain" />
+                <img src={`/card-images/${i.logoPath}`} alt="" className="h-16 w-auto rounded-lg object-contain" />
               ) : (
                 <span className="h-16" />
               )}
