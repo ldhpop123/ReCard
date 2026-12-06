@@ -161,3 +161,28 @@ export async function summarizeNewEvents(prisma: PrismaClient) {
     `  LLM 정리: ${made}/${todo.size}건 (Sonnet ${sonnet}건), 토큰 입력 ${tokensIn.toLocaleString()} / 출력 ${tokensOut.toLocaleString()}`,
   );
 }
+
+// LLM이 확실하다고(high) 한 1차 캐시백은 수집기가 뽑은 값보다 정확하다
+// (예: "최대 14만원"을 13만원 + 리볼빙 추가 1만원으로 나눠 봄). 목록 정렬에 쓰는 값을 그걸로 바꾼다.
+export async function applySummaries(prisma: PrismaClient) {
+  const events = await prisma.event.findMany({
+    where: { source: "cardgorilla", status: "ACTIVE" },
+    select: { id: true, contentHash: true, primaryCashback: true },
+  });
+  const summaries = await prisma.eventSummary.findMany({
+    where: { contentHash: { in: events.map((e) => e.contentHash) } },
+    select: { contentHash: true, data: true },
+  });
+  const byHash = new Map(summaries.map((s) => [s.contentHash, SummarySchema.safeParse(s.data)]));
+  let changed = 0;
+  for (const e of events) {
+    const parsed = byHash.get(e.contentHash);
+    if (!parsed?.success) continue;
+    const { confidence, primary } = parsed.data;
+    if (confidence !== "high" || primary.cashbackWon === null || primary.cashbackWon <= 0) continue;
+    if (primary.cashbackWon === e.primaryCashback) continue;
+    await prisma.event.update({ where: { id: e.id }, data: { primaryCashback: primary.cashbackWon } });
+    changed++;
+  }
+  if (changed) console.log(`  LLM 정리 반영: 1차 캐시백 ${changed}건 보정`);
+}
