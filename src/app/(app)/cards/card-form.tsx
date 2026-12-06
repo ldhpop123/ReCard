@@ -38,7 +38,8 @@ export function CardForm({
   submitLabel: string;
 }) {
   return (
-    <form action={action} className="space-y-5">
+    // key: 다른 이벤트에서 들어오면 폼을 새로 만든다. 안 그러면 이전에 채운 값(카드명 등)이 남는다.
+    <form key={values.eventId ?? values.name ?? "new"} action={action} className="space-y-5">
       {values.eventId && <input type="hidden" name="eventId" value={values.eventId} />}
 
       <div className="grid grid-cols-[2fr_3fr] gap-3">
@@ -53,7 +54,7 @@ export function CardForm({
           </select>
         </Field>
         <Field label="카드명">
-          <input name="name" defaultValue={values.name} required maxLength={100} className={input} />
+          <input name="name" defaultValue={values.name} required maxLength={100} autoComplete="off" className={input} />
         </Field>
       </div>
 

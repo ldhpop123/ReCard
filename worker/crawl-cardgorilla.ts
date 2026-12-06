@@ -24,6 +24,7 @@ import { applySummaries, summarizeNewEvents } from "./summarize";
 import {
   cardIdFromImage,
   parseAmount,
+  parseAnnualFee,
   parsePeriod,
   payoutMethod,
   pickCondition,
@@ -359,6 +360,52 @@ async function crawlPast(page: Page) {
   return saved;
 }
 
+// 카드 상세(/card/detail/{id})가 받는 카드 데이터에서 연회비·전월 실적을 가져온다.
+// 연회비는 거의 안 바뀌므로 처음 보는 카드와 30일 지난 카드만 다시 본다.
+type CardApi = { idx?: number; name?: string; annual_fee_basic?: string | null; pre_month_money?: number | string | null };
+const CARD_INFO_MAX_AGE_DAYS = 30;
+
+async function crawlCardInfo(page: Page) {
+  const live = await prisma.event.findMany({
+    where: { source: "cardgorilla", status: "ACTIVE", cardKey: { not: null } },
+    select: { cardKey: true },
+    distinct: ["cardKey"],
+  });
+  const keys = live.map((e) => e.cardKey).filter((k): k is string => !!k && /^\d+$/.test(k));
+  const fresh = new Set(
+    (
+      await prisma.cardInfo.findMany({
+        where: { cardKey: { in: keys }, checkedAt: { gt: new Date(Date.now() - CARD_INFO_MAX_AGE_DAYS * 86_400_000) } },
+        select: { cardKey: true },
+      })
+    ).map((c) => c.cardKey),
+  );
+  const todo = keys.filter((k) => !fresh.has(k));
+  let saved = 0;
+  for (const key of todo) {
+    await sleep(1500);
+    try {
+      const card = await openAndCapture<CardApi>(page, `${BASE}/card/detail/${key}`, (u) =>
+        new RegExp(`/v1/cards/${key}(\\?|$)`).test(u),
+      );
+      const { fee, text } = parseAnnualFee(card.annual_fee_basic);
+      const prev = Number(card.pre_month_money);
+      const data = {
+        name: card.name ?? "",
+        annualFee: fee,
+        annualFeeText: text,
+        prevMonthSpend: Number.isFinite(prev) && prev > 0 ? Math.round(prev) : null,
+        checkedAt: new Date(),
+      };
+      await prisma.cardInfo.upsert({ where: { cardKey: key }, create: { cardKey: key, ...data }, update: data });
+      saved++;
+    } catch (e) {
+      console.warn(`  카드 정보 ${key}: 실패`, (e as Error).message.split("\n")[0]);
+    }
+  }
+  if (todo.length) console.log(`  카드 정보(연회비): ${saved}/${todo.length}건`);
+}
+
 async function crawlOnce() {
   const runStartedAt = new Date();
   await mkdir(IMAGE_DIR, { recursive: true });
@@ -389,6 +436,12 @@ async function crawlOnce() {
       console.log(`  지난 이벤트: ${await crawlPast(page)}건`);
     } catch (e) {
       console.error("  지난 이벤트: 실패", (e as Error).message);
+    }
+
+    try {
+      await crawlCardInfo(page);
+    } catch (e) {
+      console.error("  카드 정보: 실패", (e as Error).message);
     }
   } finally {
     await browser.close();

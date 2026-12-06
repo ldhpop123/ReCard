@@ -95,3 +95,12 @@ export function pickCondition(lines: string[]): string | null {
 export function cardIdFromImage(url: string | null | undefined): string | null {
   return url?.match(/\/card\/(\d+)\//)?.[1] ?? null;
 }
+
+// 카드고릴라 annual_fee_basic: "국내전용 [30,000]원 / 해외겸용 [30,000]원" → 가장 싼 금액 30000, 보기 좋은 문구
+export function parseAnnualFee(basic: string | null | undefined): { fee: number | null; text: string | null } {
+  if (!basic) return { fee: null, text: null };
+  const text = basic.replace(/\[|\]/g, "").replace(/\s+/g, " ").trim();
+  const amounts = [...text.matchAll(/([\d,]+)\s*원/g)].map((m) => parseInt(m[1].replace(/,/g, ""), 10));
+  const fee = amounts.length ? Math.min(...amounts) : /없음|무료/.test(text) ? 0 : null;
+  return { fee, text: text || null };
+}
