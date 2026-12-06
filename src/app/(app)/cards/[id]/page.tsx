@@ -78,65 +78,104 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
     { label: "재발급 가능", date: reissueAt },
   ].sort((a, b) => a.date.getTime() - b.date.getTime());
 
+  // 이 카드의 다음 할 일 한 줄
+  const next: { text: string; urgent: boolean } | null = (() => {
+    const d = daysUntil(card.spendDeadline, now);
+    switch (status) {
+      case "SPENDING":
+        return { text: `실적 ${formatWon(progress.remaining)} 더 쓰기 · D-${Math.max(0, d)}`, urgent: d <= 3 };
+      case "WAITING":
+        return {
+          text: card.expectedPayoutAt ? `혜택 기다리는 중 · ${fmtDate(card.expectedPayoutAt)} 예정` : "실적 달성, 혜택 기다리는 중",
+          urgent: false,
+        };
+      case "FAILED":
+        return { text: "실적 마감이 지났어요", urgent: true };
+      case "KEEPING":
+        return { text: `유지 조건 끝까지 D-${daysUntil(retentionEnd, now)} · 그 전엔 탈회하지 마세요`, urgent: false };
+      case "CANCELABLE":
+        return { text: "유지 조건이 끝났어요 · 다음 연회비 전에 정리", urgent: true };
+      default:
+        return null;
+    }
+  })();
+  const net = card.benefitReceivedAt ? p.net : p.expected;
+  const nextDate = timeline.find((t) => t.date > now);
+
   return (
     <article>
       <nav className="flex items-center justify-between pt-6 pb-4 text-sm">
         <Link href="/cards" className="text-neutral-600">
           ← 내 카드
         </Link>
-        <Link href={`/cards/${card.id}/edit`} className="text-neutral-600">
+        <Link href={`/cards/${card.id}/edit`} className="rounded-full bg-white px-3 py-1 text-neutral-700">
           수정
         </Link>
       </nav>
 
-      <div className="flex items-center gap-4">
-        <CardThumb path={imagePath} size="lg" />
-        <div className="min-w-0">
-          <p className="text-sm text-neutral-600">{card.issuer}</p>
-          <h1 className="text-xl font-semibold">{card.name}</h1>
-          <div className="mt-1.5">
-            <StatusChip status={status} />
+      {/* 카드 머리: 어두운 카드 */}
+      <section className="rounded-3xl bg-neutral-900 p-5 text-white">
+        <div className="flex items-center gap-4">
+          <div className="rounded-2xl bg-white/5 p-1">
+            <CardThumb path={imagePath} size="lg" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm text-neutral-400">{card.issuer}</p>
+            <h1 className="text-xl font-semibold leading-snug">{card.name}</h1>
+            <div className="mt-2">
+              <StatusChip status={status} />
+            </div>
           </div>
         </div>
-      </div>
-
-      <section className="mt-6 grid grid-cols-3 divide-x divide-white/10 rounded-2xl bg-neutral-900 py-4 text-center text-white">
-        <Stat label="혜택" value={formatWon(card.benefitReceivedAmount ?? card.benefitAmount)} />
-        <Stat label="연회비" value={formatWon(card.annualFee)} />
-        <Stat
-          label={card.benefitReceivedAt ? "순이익" : "예상 순이익"}
-          value={`${(card.benefitReceivedAt ? p.net : p.expected) < 0 ? "−" : ""}${formatWon(Math.abs(card.benefitReceivedAt ? p.net : p.expected))}`}
-        />
+        <dl className="mt-5 grid grid-cols-3 border-t border-white/10 pt-4">
+          <Stat label={card.benefitReceivedAt ? "받은 혜택" : "받을 혜택"} value={formatWon(card.benefitReceivedAmount ?? card.benefitAmount)} />
+          <Stat label="연회비" value={formatWon(card.annualFee)} />
+          <Stat
+            label={card.benefitReceivedAt ? "순이익" : "예상 순이익"}
+            value={`${net < 0 ? "−" : net > 0 ? "+" : ""}${formatWon(Math.abs(net))}`}
+            strong
+          />
+        </dl>
       </section>
 
+      {next && (
+        <p
+          className={`mt-3 rounded-2xl px-4 py-3 text-sm font-medium ${
+            next.urgent ? "bg-accent-soft text-accent" : "card text-neutral-800"
+          }`}
+        >
+          {next.text}
+        </p>
+      )}
+
       {/* 실적 */}
-      <section className="mt-8">
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-medium">실적</h2>
-          <span className="text-sm text-neutral-600">
-            {card.spendTargetType === "MONTHLY" ? "매달 " : ""}
-            {formatWon(card.spendTarget)} · ~{fmtDate(card.spendDeadline)}
+      <SectionCard
+        title="실적"
+        aside={`${card.spendTargetType === "MONTHLY" ? "매달 " : ""}${formatWon(card.spendTarget)} · ~${fmtDate(card.spendDeadline)}`}
+      >
+        <p className="mt-3 flex items-baseline justify-between">
+          <span className="text-2xl font-semibold tracking-tight">
+            {formatWon(progress.spent)}
+            <span className="ml-1 text-sm font-normal text-neutral-600">
+              / {formatWon(progress.target)}
+              {card.spendTargetType === "MONTHLY" && " (이번 달)"}
+            </span>
           </span>
-        </div>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-neutral-100">
+          <span className={`text-sm font-medium ${progress.met ? "text-neutral-900" : "text-neutral-600"}`}>
+            {progress.met ? "달성" : `${formatWon(progress.remaining)} 남음`}
+          </span>
+        </p>
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-neutral-200">
           <div
             className={`h-full rounded-full ${progress.met ? "bg-neutral-500" : "bg-neutral-900"}`}
             style={{ width: `${ratio * 100}%` }}
           />
         </div>
-        <p className="mt-2 flex justify-between text-sm text-neutral-600">
-          <span>
-            {formatWon(progress.spent)} 사용{card.spendTargetType === "MONTHLY" && " (이번 달)"}
-          </span>
-          <span>
-            {progress.met ? "달성" : `${formatWon(progress.remaining)} 남음 · D-${Math.max(0, daysUntil(card.spendDeadline, now))}`}
-          </span>
-        </p>
         {progress.months && (
-          <ul className="mt-2 flex flex-wrap gap-1.5 text-xs">
+          <ul className="mt-3 flex flex-wrap gap-1.5 text-xs">
             {progress.months.map((m) => (
-              <li key={m.month} className={`rounded-full px-2 py-0.5 ${m.met ? "bg-neutral-900 text-white" : "bg-white text-neutral-600"}`}>
-                {m.month.slice(5)}월 {formatWon(m.spent)}
+              <li key={m.month} className={`rounded-full px-2.5 py-1 ${m.met ? "bg-neutral-900 text-white" : "bg-neutral-100 text-neutral-700"}`}>
+                {Number(m.month.slice(5))}월 {formatWon(m.spent)}
               </li>
             ))}
           </ul>
@@ -151,102 +190,134 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
         )}
 
         {card.spends.length > 0 && (
-          <ul className="mt-3 divide-y divide-neutral-200/70 card px-4 text-sm">
-            {card.spends.map((s) => (
-              <li key={s.id} className="flex items-center justify-between py-2">
-                <span className="text-neutral-600">{fmtDate(s.spentAt)}</span>
-                <span className="flex items-center gap-3">
-                  {formatWon(s.amount)}
-                  <form action={deleteSpend.bind(null, card.id, s.id)}>
-                    <button className="text-neutral-300 hover:text-neutral-600" aria-label="삭제">
-                      ✕
-                    </button>
-                  </form>
-                </span>
-              </li>
-            ))}
-          </ul>
+          <details className="mt-3">
+            <summary className="cursor-pointer text-sm text-neutral-600">사용 내역 {card.spends.length}건</summary>
+            <ul className="mt-2 divide-y divide-neutral-200/70 text-sm">
+              {card.spends.map((s) => (
+                <li key={s.id} className="flex items-center justify-between py-2">
+                  <span className="text-neutral-600">{fmtDate(s.spentAt)}</span>
+                  <span className="flex items-center gap-3">
+                    {formatWon(s.amount)}
+                    <form action={deleteSpend.bind(null, card.id, s.id)}>
+                      <button className="text-neutral-400 hover:text-neutral-700" aria-label="삭제">
+                        ✕
+                      </button>
+                    </form>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
-      </section>
+      </SectionCard>
 
       {/* 수령 유의사항 체크리스트 */}
       <Checklist cardId={card.id} value={card.checklist} />
 
-      {/* 타임라인 */}
-      <section className="mt-8">
-        <h2 className="font-medium">날짜</h2>
-        <ol className="mt-3 space-y-2 border-l border-neutral-200 pl-4 text-sm">
-          {timeline.map((t) => (
-            <li key={t.label} className={`relative ${t.date <= now ? "text-neutral-500" : ""}`}>
-              <span className={`absolute -left-[21px] top-1.5 h-2 w-2 rounded-full ${t.date <= now ? "bg-neutral-300" : "bg-neutral-900"}`} />
-              <span className="inline-block w-24">{t.label}</span>
-              {fmtDate(t.date)}
-              {t.date > now && <span className="ml-2 text-neutral-500">D-{daysUntil(t.date, now)}</span>}
-            </li>
-          ))}
+      {/* 날짜 */}
+      <SectionCard title="날짜">
+        <ol className="mt-3">
+          {timeline.map((t, i) => {
+            const past = t.date <= now;
+            const isNext = t === nextDate;
+            return (
+              <li key={t.label} className="relative flex items-center gap-3 pb-3 last:pb-0">
+                {/* 세로선 */}
+                {i < timeline.length - 1 && <span className="absolute left-[5px] top-4 h-full w-px bg-neutral-200" />}
+                <span
+                  className={`relative z-10 h-[11px] w-[11px] shrink-0 rounded-full border-2 ${
+                    past ? "border-neutral-300 bg-neutral-300" : isNext ? "border-neutral-900 bg-white" : "border-neutral-900 bg-neutral-900"
+                  }`}
+                />
+                <span className={`flex-1 text-sm ${past ? "text-neutral-500" : "font-medium"}`}>{t.label}</span>
+                <span className={`text-sm ${past ? "text-neutral-500" : ""}`}>{fmtDate(t.date)}</span>
+                {!past && (
+                  <span className={`w-14 rounded-full py-0.5 text-center text-xs font-medium ${isNext ? "bg-neutral-900 text-white" : "bg-neutral-100 text-neutral-700"}`}>
+                    D-{daysUntil(t.date, now)}
+                  </span>
+                )}
+              </li>
+            );
+          })}
         </ol>
-      </section>
+      </SectionCard>
 
       {/* 혜택·해지 */}
-      <section className="mt-8 space-y-3">
-        {card.benefitReceivedAt ? (
-          <Done label={`혜택 ${formatWon(card.benefitReceivedAmount ?? 0)} 받음 (${fmtDate(card.benefitReceivedAt)})`} undo={undoCardState.bind(null, card.id, "benefit")} />
-        ) : (
-          <form action={markBenefitReceived.bind(null, card.id)} className="flex gap-2">
-            <input type="number" inputMode="numeric" name="amount" defaultValue={card.benefitAmount} required min={0} className={`${input} min-w-0 flex-1`} />
-            <input type="date" name="receivedAt" defaultValue={today} required className={`${input} w-36`} />
-            <button className="shrink-0 rounded-lg border border-neutral-200 bg-white px-3 text-sm font-medium">혜택 받음</button>
-          </form>
-        )}
-        {card.cancelledAt ? (
-          <Done label={`해지함 (${fmtDate(card.cancelledAt)})`} undo={undoCardState.bind(null, card.id, "cancel")} />
-        ) : (
-          <form action={cancelCard.bind(null, card.id)} className="flex gap-2">
-            <input type="date" name="cancelledAt" defaultValue={today} required className={`${input} min-w-0 flex-1`} />
-            <ConfirmButton
-              message={now < retentionEnd ? `유지 조건(${fmtDate(retentionEnd)}) 전입니다. 해지하면 혜택이 환수될 수 있어요. 해지로 표시할까요?` : "해지로 표시할까요?"}
-              className="shrink-0 rounded-lg border border-neutral-200 bg-white px-3 text-sm"
-            >
-              해지
-            </ConfirmButton>
-          </form>
-        )}
-      </section>
+      <SectionCard title="혜택·해지">
+        <div className="mt-3 space-y-2">
+          {card.benefitReceivedAt ? (
+            <Done label={`혜택 ${formatWon(card.benefitReceivedAmount ?? 0)} 받음 · ${fmtDate(card.benefitReceivedAt)}`} undo={undoCardState.bind(null, card.id, "benefit")} />
+          ) : (
+            <form action={markBenefitReceived.bind(null, card.id)} className="flex gap-2">
+              <input type="number" inputMode="numeric" name="amount" defaultValue={card.benefitAmount} required min={0} className={`${input} min-w-0 flex-1`} />
+              <input type="date" name="receivedAt" defaultValue={today} required className={`${input} w-36`} />
+              <button className="shrink-0 rounded-lg bg-neutral-900 px-3 text-sm font-medium text-white">받음</button>
+            </form>
+          )}
+          {card.cancelledAt ? (
+            <Done label={`해지함 · ${fmtDate(card.cancelledAt)}`} undo={undoCardState.bind(null, card.id, "cancel")} />
+          ) : (
+            <form action={cancelCard.bind(null, card.id)} className="flex gap-2">
+              <input type="date" name="cancelledAt" defaultValue={today} required className={`${input} min-w-0 flex-1`} />
+              <ConfirmButton
+                message={now < retentionEnd ? `유지 조건(${fmtDate(retentionEnd)}) 전입니다. 해지하면 혜택이 환수될 수 있어요. 해지로 표시할까요?` : "해지로 표시할까요?"}
+                className="shrink-0 rounded-lg border border-neutral-300 bg-white px-3 text-sm"
+              >
+                해지
+              </ConfirmButton>
+            </form>
+          )}
+        </div>
+      </SectionCard>
 
       {card.memo && (
-        <section className="mt-8">
-          <h2 className="font-medium">메모</h2>
+        <SectionCard title="메모">
           <p className="mt-2 whitespace-pre-wrap text-sm text-neutral-700">{card.memo}</p>
-        </section>
+        </SectionCard>
       )}
 
-      {card.event && (
-        <Link href={`/events/${card.event.id}`} className="mt-8 block text-sm text-neutral-600 underline">
-          이벤트 원문 보기
-        </Link>
-      )}
-
-      <form action={deleteCard.bind(null, card.id)} className="mt-10">
-        <ConfirmButton message="이 카드를 삭제할까요? 사용액 기록도 함께 지워집니다." className="text-sm text-accent">
-          카드 삭제
-        </ConfirmButton>
-      </form>
+      <div className="mt-6 flex items-center justify-between px-1 text-sm">
+        {card.event ? (
+          <Link href={`/events/${card.event.id}`} className="text-neutral-700 underline">
+            이벤트 원문 보기
+          </Link>
+        ) : (
+          <span />
+        )}
+        <form action={deleteCard.bind(null, card.id)}>
+          <ConfirmButton message="이 카드를 삭제할까요? 사용액 기록도 함께 지워집니다." className="text-accent">
+            카드 삭제
+          </ConfirmButton>
+        </form>
+      </div>
     </article>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function SectionCard({ title, aside, children }: { title: string; aside?: string; children: React.ReactNode }) {
+  return (
+    <section className="mt-4 card p-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-base font-semibold">{title}</h2>
+        {aside && <span className="text-xs text-neutral-600">{aside}</span>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Stat({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (
     <div>
-      <p className="text-xs text-neutral-400">{label}</p>
-      <p className="mt-1 font-semibold">{value}</p>
+      <dt className="text-xs text-neutral-400">{label}</dt>
+      <dd className={`mt-1 ${strong ? "text-lg font-semibold" : "font-medium"}`}>{value}</dd>
     </div>
   );
 }
 
 function Done({ label, undo }: { label: string; undo: () => Promise<void> }) {
   return (
-    <form action={undo} className="flex items-center justify-between rounded-xl bg-white px-3 py-2.5 text-sm">
+    <form action={undo} className="flex items-center justify-between rounded-xl bg-neutral-100 px-3 py-2.5 text-sm">
       <span>{label}</span>
       <button className="text-neutral-500">되돌리기</button>
     </form>
@@ -257,15 +328,20 @@ function Checklist({ cardId, value }: { cardId: string; value: unknown }) {
   const items = parseChecklist(value);
   const done = items.filter((i) => i.done).length;
   return (
-    <section className="mt-8">
+    <section className="mt-4 card p-4">
       <div className="flex items-baseline justify-between">
-        <h2 className="font-medium">수령 체크리스트</h2>
+        <h2 className="text-base font-semibold">수령 체크리스트</h2>
         {items.length > 0 && (
-          <span className={`text-sm ${done === items.length ? "text-neutral-900" : "text-neutral-600"}`}>
+          <span className={`text-xs font-medium ${done === items.length ? "text-neutral-900" : "text-neutral-600"}`}>
             {done}/{items.length}
           </span>
         )}
       </div>
+      {items.length > 0 && (
+        <div className="mt-2 h-1 overflow-hidden rounded-full bg-neutral-200">
+          <div className="h-full rounded-full bg-neutral-900" style={{ width: `${(done / items.length) * 100}%` }} />
+        </div>
+      )}
       <ul className="mt-2">
         {items.map((item, i) => (
           <li key={`${i}-${item.label}`} className="flex items-center gap-3 py-1.5">

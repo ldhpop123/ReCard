@@ -143,8 +143,9 @@ async function Home() {
                         </p>
                       </div>
                     ) : (
-                      <p className="mt-auto pt-3 text-xs text-neutral-600">
-                        혜택 {formatWon(c.benefitReceivedAmount ?? c.benefitAmount)}
+                      <p className="mt-auto pt-3 text-right">
+                        <span className="text-xs text-neutral-600">혜택 </span>
+                        <span className="text-base font-semibold">{formatWon(c.benefitReceivedAmount ?? c.benefitAmount)}</span>
                       </p>
                     )}
                   </Link>
@@ -195,7 +196,7 @@ async function Home() {
                   </p>
                   <p className="line-clamp-2 text-sm font-medium">{e.cardName}</p>
                   <p className="mt-auto pt-2 text-lg font-semibold text-accent">1차 {formatWon(e.primaryCashback ?? 0)}</p>
-                  {e.endsAt && <p className="text-xs text-neutral-500">~{formatMonthDay(e.endsAt)}</p>}
+                  {e.endsAt && <p className="text-right text-xs text-neutral-500">~{formatMonthDay(e.endsAt)}</p>}
                 </Link>
               </li>
             ))}
