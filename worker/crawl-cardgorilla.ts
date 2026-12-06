@@ -4,10 +4,10 @@
 // 카드를 하나씩 누르지 않고, 페이지를 평소처럼 열었을 때 브라우저가 받은 그 데이터를 읽는다.
 // (카드고릴라 API를 따로 호출하지는 않는다.)
 //
-// 1. /event 에서 카드사별 이벤트 페이지 목록을 얻는다.
-// 2. 카드사 페이지를 열고, 페이지가 받은 카드별 이벤트 데이터를 읽는다.
-// 3. 상세 창 HTML에서 원문·조건·혜택 제공일을 뽑아 저장한다. 금액이 바뀌면 이력을 남긴다.
-// 4. 이번에 안 보인 이벤트는 종료(ENDED)로 바꾼다. 실패한 카드사의 이벤트는 건드리지 않는다.
+// 1. /event 를 열어 카드사 목록과 로고를 저장한다.
+// 2. 카드사 페이지마다 카드별 진행 중 이벤트를 저장한다. 1차 캐시백·지급 방식도 뽑는다. 금액이 바뀌면 이력을 남긴다.
+// 3. "지난 이벤트" 페이지(/event/detail/61)에서 카드사별 지난 달 이벤트를 카드 단위로 저장한다.
+// 4. 이번에 안 보인 진행 중 이벤트는 종료(ENDED)로 바꾼다. 실패한 카드사의 이벤트는 건드리지 않는다.
 //
 // 실행: npm run crawl            (한 번)
 //       npm run crawl -- --loop  (CRAWL_INTERVAL_HOURS 간격으로 반복)
@@ -19,8 +19,17 @@ import path from "node:path";
 import { chromium, type Page } from "playwright";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
+import {
+  cardIdFromImage,
+  parseAmount,
+  parsePeriod,
+  payoutMethod,
+  pickCondition,
+  primaryCashback,
+} from "./extract";
 
 const BASE = "https://www.card-gorilla.com";
+const PAST_CORP_IDX = 61; // 캐시백 탭의 "지난 이벤트" 버튼이 여는 페이지
 const IMAGE_DIR = process.env.CARD_IMAGE_DIR ?? path.resolve("data/card-images");
 const PAGE_DELAY_MS = 3000;
 
@@ -31,7 +40,7 @@ const prisma = new PrismaClient({
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
-type IssuerPage = { issuer: string; url: string };
+type IssuerPage = { issuer: string; corpIdx: number; url: string };
 
 // 카드사 페이지가 받아 오는 카드별 이벤트 데이터 중 쓰는 필드
 type CardEvent = {
@@ -47,21 +56,18 @@ type CardEvent = {
   detail?: string | null; // 상세 창 HTML
 };
 
+type Corp = { idx: number; name: string; logo_img?: { url?: string | null } | null };
+type PastEntry = { subject?: string | null; title?: string | null; detail?: string | null };
+
+// 상세 창 HTML 하나에서 뽑은 내용
 type Detail = {
   rawText: string;
+  header: string | null; // "최대 28.3만원 혜택"
   conditionText: string | null;
   periodText: string | null;
   payoutText: string | null;
+  cards: { id: string; name: string; imageUrl: string }[]; // 상세 창의 "이벤트 대상 카드"
 };
-
-// "28.3만원 혜택" → 283000, "5,000원" → 5000
-export function parseAmount(text: string): number | null {
-  const man = text.match(/([\d.,]+)\s*만\s*원/);
-  if (man) return Math.round(parseFloat(man[1].replace(/,/g, "")) * 10000);
-  const won = text.match(/([\d,]+)\s*원/);
-  if (won) return parseInt(won[1].replace(/,/g, ""), 10);
-  return null;
-}
 
 // "2026-12-01" → 한국 시간 그날 00:00 (end면 23:59:59)
 function kstDate(ymd: string | null | undefined, end = false): Date | null {
@@ -69,30 +75,48 @@ function kstDate(ymd: string | null | undefined, end = false): Date | null {
   return new Date(`${ymd}T${end ? "23:59:59" : "00:00:00"}+09:00`);
 }
 
-async function listIssuerPages(page: Page): Promise<IssuerPage[]> {
-  await page.goto(`${BASE}/event`, { waitUntil: "networkidle", timeout: 60_000 });
+function kstMonth(date: Date): string {
+  return new Date(date.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 7);
+}
+
+// 페이지를 열면서 그 페이지가 받는 데이터 중 matcher에 맞는 응답 하나를 돌려준다.
+async function openAndCapture<T>(page: Page, url: string, matcher: (u: string) => boolean): Promise<T> {
+  const response = page.waitForResponse((r) => matcher(r.url()) && r.request().method() === "GET", {
+    timeout: 60_000,
+  });
+  await page.goto(url, { waitUntil: "networkidle", timeout: 60_000 });
+  return (await (await response).json()) as T;
+}
+
+// /event: 카드사 타일(진행 중 이벤트가 있는 카드사)과 카드사 로고
+async function loadIssuers(page: Page): Promise<IssuerPage[]> {
+  const corps = await openAndCapture<Corp[]>(page, `${BASE}/event`, (u) => u.includes("/v1/card_corps/events"));
   const tiles = await page.$$eval("a.cashback", (as) =>
     as.map((a) => ({ href: a.getAttribute("href") ?? "", text: (a as HTMLElement).innerText })),
   );
-  return tiles
-    .filter((t) => /^\/event\/detail\/\d+$/.test(t.href))
+  const pages = tiles
+    .map((t) => ({ m: t.href.match(/^\/event\/detail\/(\d+)$/), text: t.text }))
+    .filter((t): t is { m: RegExpMatchArray; text: string } => !!t.m)
     .map((t) => ({
       // "삼성카드\n\n최대 118만원 받기" → "삼성카드", "롯데카드 전용관" → "롯데카드"
       issuer: t.text.split("\n")[0].replace(/\s*전용관$/, "").trim(),
-      url: BASE + t.href,
+      corpIdx: Number(t.m[1]),
+      url: `${BASE}/event/detail/${t.m[1]}`,
     }));
-}
 
-// 카드사 페이지를 열고, 그때 페이지가 받은 카드별 이벤트 데이터를 돌려준다.
-async function loadIssuerCards(page: Page, url: string): Promise<CardEvent[]> {
-  const response = page.waitForResponse(
-    (r) => r.url().includes("/v1/events/cards") && r.request().method() === "GET",
-    { timeout: 60_000 },
-  );
-  await page.goto(url, { waitUntil: "networkidle", timeout: 60_000 });
-  const body = (await (await response).json()) as { data?: CardEvent[] };
-  if (!Array.isArray(body.data)) throw new Error("카드 이벤트 데이터 형식이 바뀌었다");
-  return body.data.filter((c) => c.name).sort((a, b) => a.sort_order - b.sort_order);
+  // 카드사 표(로고 버튼용). 타일 순서대로, 진행 중 이벤트가 있는 카드사만 hasLive.
+  await prisma.issuer.updateMany({ data: { hasLive: false } });
+  for (const [order, p] of pages.entries()) {
+    const corp = Array.isArray(corps) ? corps.find((c) => c.idx === p.corpIdx) : undefined;
+    const logoUrl = corp?.logo_img?.url;
+    const logoPath = logoUrl ? await saveImage(`corp-${p.corpIdx}`, logoUrl).catch(() => null) : null;
+    await prisma.issuer.upsert({
+      where: { corpIdx: p.corpIdx },
+      create: { name: p.issuer, corpIdx: p.corpIdx, logoPath, sortOrder: order, hasLive: true },
+      update: { name: p.issuer, logoPath: logoPath ?? undefined, sortOrder: order, hasLive: true },
+    });
+  }
+  return pages;
 }
 
 // 상세 창 HTML → 원문 텍스트와 요약. 브라우저의 DOMParser로 읽는다(스크립트는 실행되지 않는다).
@@ -101,17 +125,23 @@ async function parseDetail(page: Page, html: string): Promise<Detail> {
   // tsx가 __name 보조 함수를 끼워 넣어 브라우저에서 ReferenceError가 난다.
   const d = await page.evaluate((source) => {
     const doc = new DOMParser().parseFromString(source, "text/html");
+    const cards = Array.from(doc.querySelectorAll(".card-ctnr")).map((c) => ({
+      img: c.querySelector("img")?.getAttribute("src") ?? "",
+      name: (c.querySelector("b")?.textContent ?? "").trim(),
+    }));
     // 줄바꿈을 살려서 텍스트로 만든다.
     doc.querySelectorAll("br").forEach((br) => br.replaceWith("\n"));
-    doc.querySelectorAll("p, div, li, h1, h2, h3, h4").forEach((el) => el.append("\n"));
+    doc.querySelectorAll("p, div, li, h1, h2, h3, h4, h5, h6").forEach((el) => el.append("\n"));
     const main = Array.from(doc.querySelectorAll(".timeline .events:not(.extra)")).find((s) =>
       /기간/.test(s.textContent ?? ""),
     );
     const wrap = doc.querySelector(".wrap") ?? doc.body;
     return {
       rawText: wrap.textContent ?? "",
+      header: doc.querySelector(".header .title-main")?.textContent ?? null,
       subjects: Array.from(doc.querySelectorAll(".timeline .events:not(.extra) .subj")).map((e) => e.textContent ?? ""),
       txt: main?.querySelector(".txt")?.textContent ?? "",
+      cards,
     };
   }, html);
 
@@ -121,19 +151,30 @@ async function parseDetail(page: Page, html: string): Promise<Detail> {
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-  // 요약 섹션들의 줄 중 "30만원 이상 이용 시 20만원 캐시백"처럼 금액 조건이 적힌 첫 줄을 조건으로 쓴다.
-  // ("이벤트 응모하고", "아래 이벤트 대상 카드로" 같은 안내 줄은 건너뛴다.)
-  const lines = d.subjects.flatMap((s) => s.split("\n")).map((s) => s.trim()).filter(Boolean);
-  const conditionText =
-    lines.find((l) => /\d[\d.,]*\s*만?\s*원/.test(l) && /(이용|결제|사용|충전)/.test(l)) ??
-    lines.find((l) => /\d[\d.,]*\s*만?\s*원/.test(l)) ??
-    null;
   return {
     rawText,
-    conditionText,
+    header: d.header?.trim() || null,
+    conditionText: pickCondition(d.subjects.flatMap((s) => s.split("\n"))),
     periodText: d.txt.match(/기간\s*:\s*([^\n]+)/)?.[1]?.trim() ?? null,
     payoutText: d.txt.match(/혜택\s*(?:제공|지급)일\s*:?\s*([^\n]+)/)?.[1]?.trim() ?? null,
+    cards: d.cards
+      .map((c) => ({ id: cardIdFromImage(c.img) ?? "", name: c.name, imageUrl: c.img }))
+      .filter((c) => c.id && c.name),
   };
+}
+
+// 지난 이벤트 HTML: "<h6>10월 이벤트</h6>" 아래에 그달의 상세 창(.modal-promo)들이 이어진다.
+async function splitPastByMonth(page: Page, html: string): Promise<{ label: string; modals: string[] }[]> {
+  return page.evaluate((source) => {
+    const doc = new DOMParser().parseFromString(source, "text/html");
+    const root = doc.querySelector(".event_past") ?? doc.body;
+    const out: { label: string; modals: string[] }[] = [];
+    for (const el of Array.from(root.children)) {
+      if (el.tagName === "H6") out.push({ label: (el.textContent ?? "").trim(), modals: [] });
+      else if (el.classList.contains("modal-promo") && out.length) out[out.length - 1].modals.push(el.outerHTML);
+    }
+    return out;
+  }, html);
 }
 
 // 이미지 주소는 수집한 데이터에서 오므로 카드고릴라 이미지 서버만 받는다.
@@ -165,18 +206,20 @@ async function saveImage(name: string, url: string): Promise<string | null> {
   return file;
 }
 
-async function saveEvent(issuer: string, url: string, c: CardEvent, detail: Detail | null, runStartedAt: Date) {
+async function saveLiveEvent(issuer: string, url: string, c: CardEvent, detail: Detail | null, runStartedAt: Date) {
   // 수집 데이터의 값은 DB 키와 파일 이름에 쓰이므로 형식을 확인한다.
   if (!Number.isInteger(c.idx) || !/^[a-z0-9_]+$/i.test(c.sort_type)) {
     console.warn(`  [${issuer}] ${c.name}: 알 수 없는 형식이라 건너뜀 (idx=${c.idx}, sort_type=${c.sort_type})`);
-    return;
+    return false;
   }
   // 카드는 카드고릴라 카드 ID, 카드가 아닌 항목(자동납부 캐시백 등)은 종류-ID
-  const sourceId = c.sort_type === "card" ? String(c.idx) : `${c.sort_type}-${c.idx}`;
+  const isCard = c.sort_type === "card";
+  const sourceId = isCard ? String(c.idx) : `${c.sort_type}-${c.idx}`;
   const promoText = c.promo_event_text || c.card_detail_text || null;
   const imageUrl = c.card_img?.url ?? null;
   const imagePath = imageUrl ? await saveImage(sourceId, imageUrl).catch(() => null) : null;
   const rawText = detail?.rawText ?? "";
+  const conditionText = detail?.conditionText ?? null;
 
   const data = {
     sourceUrl: url,
@@ -185,7 +228,10 @@ async function saveEvent(issuer: string, url: string, c: CardEvent, detail: Deta
     sortOrder: c.sort_order,
     promoText,
     benefitAmount: promoText ? parseAmount(promoText) : null,
-    conditionText: detail?.conditionText ?? null,
+    primaryCashback: primaryCashback(conditionText, rawText),
+    payoutMethod: payoutMethod(rawText),
+    cardKey: isCard ? String(c.idx) : null,
+    conditionText,
     payoutText: detail?.payoutText ?? null,
     startsAt: kstDate(c.evt_start_time),
     endsAt: kstDate(c.evt_end_time, true),
@@ -231,25 +277,83 @@ async function saveEvent(issuer: string, url: string, c: CardEvent, detail: Deta
   } else {
     await prisma.event.update({ where: key, data });
   }
+  return true;
 }
 
 async function crawlIssuer(page: Page, { issuer, url }: IssuerPage, runStartedAt: Date) {
-  const cards = await loadIssuerCards(page, url);
-  const detailCache = new Map<string, Detail>(); // 여러 카드가 같은 상세 창을 쓰는 경우가 많다
-  let noDetail = 0;
+  const body = await openAndCapture<{ data?: CardEvent[] }>(page, url, (u) => u.includes("/v1/events/cards"));
+  if (!Array.isArray(body.data)) throw new Error("카드 이벤트 데이터 형식이 바뀌었다");
+  const cards = body.data.filter((c) => c.name).sort((a, b) => a.sort_order - b.sort_order);
 
+  const detailCache = new Map<string, Detail>(); // 여러 카드가 같은 상세 창을 쓰는 경우가 많다
+  let saved = 0;
   for (const c of cards) {
     let detail: Detail | null = null;
     if (c.detail) {
       detail = detailCache.get(c.detail) ?? (await parseDetail(page, c.detail));
       detailCache.set(c.detail, detail);
-    } else {
-      noDetail++;
     }
-    await saveEvent(issuer, url, c, detail, runStartedAt);
+    if (await saveLiveEvent(issuer, url, c, detail, runStartedAt)) saved++;
   }
-  if (noDetail) console.warn(`  [${issuer}] 상세 내용 없는 항목 ${noDetail}건`);
-  return cards.length;
+  return saved;
+}
+
+// 지난 이벤트: 카드사별 HTML을 달별·상세 창별로 나누고, 상세 창의 대상 카드마다 한 행씩 저장한다.
+async function crawlPast(page: Page) {
+  const url = `${BASE}/event/detail/${PAST_CORP_IDX}`;
+  const body = await openAndCapture<{ data?: PastEntry[] }>(
+    page,
+    url,
+    (u) => u.includes("/v1/events?") && u.includes(`corp_idx=${PAST_CORP_IDX}`),
+  );
+  if (!Array.isArray(body.data)) throw new Error("지난 이벤트 데이터 형식이 바뀌었다");
+
+  let saved = 0;
+  for (const entry of body.data) {
+    // subject가 카드사 이름 ("삼성카드", "BC 바로카드")
+    const issuer = (entry.subject ?? "").replace(/\s*전용관$/, "").trim();
+    if (!issuer || !entry.detail) continue;
+    for (const { label, modals } of await splitPastByMonth(page, entry.detail)) {
+      for (const html of modals) {
+        const detail = await parseDetail(page, html);
+        const { startsAt, endsAt } = parsePeriod(detail.periodText);
+        // "10월 이벤트" + 기간의 연도 → "2026-10". 기간이 없으면 건너뛴다.
+        const monthNum = label.match(/(\d{1,2})\s*월/)?.[1];
+        if (!startsAt || !monthNum) continue;
+        const month = `${kstMonth(startsAt).slice(0, 4)}-${monthNum.padStart(2, "0")}`;
+        const promoText = detail.header;
+        for (const card of detail.cards) {
+          const sourceId = `${month}-${card.id}`;
+          const data = {
+            sourceUrl: url,
+            issuer,
+            cardName: card.name,
+            promoText,
+            benefitAmount: promoText ? parseAmount(promoText) : null,
+            primaryCashback: primaryCashback(detail.conditionText, detail.rawText),
+            payoutMethod: payoutMethod(detail.rawText),
+            cardKey: card.id,
+            month,
+            conditionText: detail.conditionText,
+            payoutText: detail.payoutText,
+            startsAt,
+            endsAt,
+            rawText: detail.rawText,
+            imageSourceUrl: card.imageUrl,
+            contentHash: sha256(detail.rawText),
+            status: "ENDED" as const,
+          };
+          await prisma.event.upsert({
+            where: { source_sourceId: { source: "cardgorilla-past", sourceId } },
+            create: { source: "cardgorilla-past", sourceId, ...data },
+            update: data,
+          });
+          saved++;
+        }
+      }
+    }
+  }
+  return saved;
 }
 
 async function crawlOnce() {
@@ -263,7 +367,7 @@ async function crawlOnce() {
   try {
     // CRAWL_ISSUERS="삼성카드,현대카드" 처럼 주면 그 카드사만 수집한다 (디버깅용).
     const only = process.env.CRAWL_ISSUERS?.split(",").map((s) => s.trim());
-    const issuers = (await listIssuerPages(page)).filter((i) => !only || only.includes(i.issuer));
+    const issuers = (await loadIssuers(page)).filter((i) => !only || only.includes(i.issuer));
     console.log(`카드사 ${issuers.length}곳: ${issuers.map((i) => i.issuer).join(", ")}`);
     for (const issuerPage of issuers) {
       await sleep(PAGE_DELAY_MS);
@@ -276,11 +380,18 @@ async function crawlOnce() {
         console.error(`  ${issuerPage.issuer}: 실패`, (e as Error).message);
       }
     }
+
+    await sleep(PAGE_DELAY_MS);
+    try {
+      console.log(`  지난 이벤트: ${await crawlPast(page)}건`);
+    } catch (e) {
+      console.error("  지난 이벤트: 실패", (e as Error).message);
+    }
   } finally {
     await browser.close();
   }
 
-  // 수집에 성공한 카드사에서 이번에 안 보인 이벤트만 종료 처리
+  // 수집에 성공한 카드사에서 이번에 안 보인 진행 중 이벤트만 종료 처리
   const ended = await prisma.event.updateMany({
     where: {
       source: "cardgorilla",
@@ -290,7 +401,7 @@ async function crawlOnce() {
     },
     data: { status: "ENDED" },
   });
-  console.log(`완료: ${total}건 저장, ${ended.count}건 종료 처리`);
+  console.log(`완료: 진행 중 ${total}건 저장, ${ended.count}건 종료 처리`);
 }
 
 async function main() {

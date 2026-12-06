@@ -75,6 +75,24 @@ model Verification {
 
 // ---------- 카드고릴라에서 수집한 신규 가입 이벤트 ----------
 
+// 1차 캐시백을 받는 방식
+enum PayoutMethod {
+  BILL // 결제대금 차감 (청구할인, 결제일 할인 포함)
+  ACCOUNT // 결제 계좌로 입금
+  POINT // 포인트로 환급
+}
+
+// 카드고릴라 캐시백 탭의 카드사. 이벤트 화면의 로고 버튼에 쓴다.
+model Issuer {
+  id        String   @id @default(cuid())
+  name      String   @unique // 이벤트의 issuer와 같은 이름
+  corpIdx   Int      @unique // 카드고릴라 카드사 번호 (/event/detail/{corpIdx})
+  logoPath  String? // 자체 저장소에 받은 로고 파일
+  sortOrder Int      @default(0)
+  hasLive   Boolean  @default(false) // 지금 캐시백 탭에 진행 중 이벤트가 있는지
+  updatedAt DateTime @updatedAt
+}
+
 enum EventStatus {
   ACTIVE
   ENDED
@@ -82,24 +100,28 @@ enum EventStatus {
 
 // 카드고릴라 캐시백 탭(/event)의 카드 한 장 = 한 행. 카드사 페이지(/event/detail/N)에서 카드를 누르면 뜨는 상세 창 내용을 그대로 저장한다.
 model Event {
-  id             String    @id @default(cuid())
-  source         String    @default("cardgorilla")
-  sourceId       String // 카드고릴라 카드 ID (이미지 주소의 /card/{id}/), 카드가 아닌 항목은 이름 해시
-  sourceUrl      String // 카드사 이벤트 페이지 주소
-  issuer         String // 카드사
-  cardName       String
-  sortOrder      Int       @default(0) // 카드사 페이지 안에서의 순서
-  promoText      String? // 목록에 보이는 문구 (예: "28.3만원 혜택")
-  benefitAmount  Int? // promoText에서 뽑은 금액(원)
-  annualFee      Int? // 원
-  conditionText  String? // 상세 창 요약 (예: "30만원 이상 이용 시 20만원 캐시백")
-  payoutText     String? // 혜택 제공일 문구
-  startsAt       DateTime?
-  endsAt         DateTime?
-  rawText        String // 상세 창 원문 그대로 (혜택 설명·유의사항)
-  imagePath      String? // 자체 저장소에 저장한 카드 이미지 경로
-  imageSourceUrl String? // 이미지 원본 출처 (삭제 요청 대응용)
-  contentHash    String // 변경 감지용
+  id              String        @id @default(cuid())
+  source          String        @default("cardgorilla")
+  sourceId        String // 카드고릴라 카드 ID (이미지 주소의 /card/{id}/), 카드가 아닌 항목은 이름 해시
+  sourceUrl       String // 카드사 이벤트 페이지 주소
+  issuer          String // 카드사
+  cardName        String
+  sortOrder       Int           @default(0) // 카드사 페이지 안에서의 순서
+  promoText       String? // 목록에 보이는 문구 (예: "28.3만원 혜택")
+  benefitAmount   Int? // promoText에서 뽑은 금액(원)
+  primaryCashback Int? // 1차 캐시백(원). "30만원 이상 이용 시 20만원 캐시백" → 200000. 목록 정렬 기준
+  payoutMethod    PayoutMethod?
+  cardKey         String? // 카드고릴라 카드 ID. 진행 중 이벤트와 지난 이벤트를 같은 카드로 잇는다
+  month           String? // 지난 이벤트의 달 (YYYY-MM)
+  annualFee       Int? // 원
+  conditionText   String? // 상세 창 요약 (예: "30만원 이상 이용 시 20만원 캐시백")
+  payoutText      String? // 혜택 제공일 문구
+  startsAt        DateTime?
+  endsAt          DateTime?
+  rawText         String // 상세 창 원문 그대로 (혜택 설명·유의사항)
+  imagePath       String? // 자체 저장소에 저장한 카드 이미지 경로
+  imageSourceUrl  String? // 이미지 원본 출처 (삭제 요청 대응용)
+  contentHash     String // 변경 감지용
 
   // 혜택 금액 변동: 직전 금액과 바뀐 시각. 목록에서 ▲/▼로 보여준다.
   prevBenefitAmount Int?
@@ -116,6 +138,7 @@ model Event {
   @@unique([source, sourceId])
   @@index([issuer])
   @@index([status, endsAt])
+  @@index([cardKey, month])
 }
 
 // 같은 카드의 혜택 금액이 바뀔 때마다 한 줄씩 쌓는다.
