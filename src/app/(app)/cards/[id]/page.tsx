@@ -28,7 +28,7 @@ import { parseChecklist } from "@/lib/checklist";
 import { StatusChip } from "../status-chip";
 import { ConfirmButton } from "../confirm-button";
 
-const input = "rounded-lg border border-neutral-200 bg-white px-3 py-2 text-[15px] outline-none focus:border-neutral-900";
+const input = "rounded-lg border border-neutral-200 bg-white px-3 py-2 text-base outline-none focus:border-neutral-900";
 
 export default function CardDetailPage({ params }: PageProps<"/cards/[id]">) {
   return (

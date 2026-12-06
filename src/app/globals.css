@@ -14,6 +14,12 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* 두 번 탭해서 확대되는 것을 막는다 */
+html {
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
