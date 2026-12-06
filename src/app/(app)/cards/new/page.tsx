@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/session";
-import { parseMonths, parseSpendTarget, toDateInput } from "@/lib/issuers";
+import { parseMonths, parsePayoutDate, parseSpendTarget, toDateInput } from "@/lib/issuers";
 import { addMonths } from "@/lib/card-logic";
 import { parseSummary } from "@/lib/summary-schema";
 import { createCard } from "../actions";
@@ -52,6 +52,8 @@ async function NewCardForm({ searchParams }: { searchParams: PageProps<"/cards/n
     spendTarget: p?.spendWon ?? parseSpendTarget(event?.conditionText ?? null) ?? "",
     // 실적 기간 끝 → 이벤트 종료일 → 발급일 + 1개월
     spendDeadline: p?.spendEnd ?? toDateInput(event?.endsAt ?? addMonths(today, 1)),
+    // 혜택 제공일: 정리의 "언제 받나" → 수집기가 읽은 혜택 제공일 문구. 날짜로 못 읽으면 비워 둔다.
+    expectedPayoutAt: parsePayoutDate(summary?.payout.when) ?? parsePayoutDate(event?.payoutText) ?? "",
     // 유지 조건: 정리의 유지 개월 → 환수 문장의 개월 → 12개월
     retentionMonths: summary?.keepMonths ?? parseMonths(summary?.clawback) ?? 12,
     // 재발급 제한: 신규 기준("최근 6개월 … 이력 없음")의 개월 → 6개월

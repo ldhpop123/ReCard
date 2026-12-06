@@ -65,7 +65,11 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
   const timeline = [
     { label: "발급", date: card.issuedAt },
     { label: "실적 마감", date: card.spendDeadline },
-    ...(card.benefitReceivedAt ? [{ label: "혜택 받음", date: card.benefitReceivedAt }] : []),
+    ...(card.benefitReceivedAt
+      ? [{ label: "혜택 받음", date: card.benefitReceivedAt }]
+      : card.expectedPayoutAt
+        ? [{ label: "혜택 예정", date: card.expectedPayoutAt }]
+        : []),
     { label: "유지 조건 끝", date: retentionEnd },
     ...(card.cancelledAt ? [{ label: "해지", date: card.cancelledAt }] : []),
     { label: "재발급 가능", date: reissueAt },

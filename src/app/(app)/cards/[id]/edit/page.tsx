@@ -43,6 +43,7 @@ async function EditCard({ params }: { params: PageProps<"/cards/[id]/edit">["par
           spendTargetType: card.spendTargetType,
           spendTarget: card.spendTarget,
           spendDeadline: toDateInput(card.spendDeadline),
+          expectedPayoutAt: card.expectedPayoutAt ? toDateInput(card.expectedPayoutAt) : "",
           retentionMonths: card.retentionMonths,
           reissueBlockMonths: card.reissueBlockMonths,
           memo: card.memo ?? "",

@@ -37,6 +37,7 @@ const cardSchema = z.object({
   spendTargetType: z.enum(["CUMULATIVE", "MONTHLY"]),
   spendTarget: won,
   spendDeadline: date,
+  expectedPayoutAt: date.optional(),
   retentionMonths: z.coerce.number().int().min(0).max(60),
   reissueBlockMonths: z.coerce.number().int().min(0).max(60),
   memo: z.string().max(5000).optional(),
@@ -45,7 +46,12 @@ const cardSchema = z.object({
 
 function parseCard(formData: FormData) {
   const raw = Object.fromEntries(formData);
-  const v = cardSchema.parse({ ...raw, memo: raw.memo || undefined, eventId: raw.eventId || undefined });
+  const v = cardSchema.parse({
+    ...raw,
+    memo: raw.memo || undefined,
+    eventId: raw.eventId || undefined,
+    expectedPayoutAt: raw.expectedPayoutAt || undefined,
+  });
   return {
     issuer: v.issuer,
     name: v.name,
@@ -55,6 +61,7 @@ function parseCard(formData: FormData) {
     spendTargetType: v.spendTargetType,
     spendTarget: v.spendTarget,
     spendDeadline: fromDateInput(v.spendDeadline, true),
+    expectedPayoutAt: v.expectedPayoutAt ? fromDateInput(v.expectedPayoutAt) : null,
     retentionMonths: v.retentionMonths,
     reissueBlockMonths: v.reissueBlockMonths,
     memo: v.memo ?? null,

@@ -10,6 +10,7 @@ export type CardInput = {
   spendDeadline: Date;
   retentionMonths: number;
   reissueBlockMonths: number;
+  expectedPayoutAt: Date | null;
   benefitReceivedAt: Date | null;
   benefitReceivedAmount: number | null;
   cancelledAt: Date | null;
@@ -80,8 +81,14 @@ export function spendProgress(card: CardInput, now = new Date()) {
   };
 }
 
+// 유지 기간은 혜택을 받은 날부터 센다 ("혜택 받은 달로부터 12개월 안에 탈회하면 환수").
+// 아직 못 받았으면 예상 혜택 제공일, 그것도 없으면 실적 마감일을 기준으로 어림한다.
+export function retentionStartsAt(card: CardInput): Date {
+  return card.benefitReceivedAt ?? card.expectedPayoutAt ?? card.spendDeadline;
+}
+
 export function retentionEndsAt(card: CardInput): Date {
-  return addMonths(card.issuedAt, card.retentionMonths);
+  return addMonths(retentionStartsAt(card), card.retentionMonths);
 }
 
 // 재발급 가능일 = 해지일(해지 전이면 유지 조건 종료일) + 재발급 제한 개월

@@ -43,3 +43,23 @@ export function parseMonths(text: string | null | undefined): number | null {
   const any = text.match(/(\d+)\s*(개월|년)(?!\s*\d)/);
   return any ? toMonths(any[1], any[2]) : null;
 }
+
+// 혜택 제공일 문구 → 날짜 (YYYY-MM-DD). 못 읽으면 null
+// "2027-02-17 이후", "2027.2.17(수)", "2027년 2월 17일", "2027년 2월 말경" → 말일, "2027년 2월 중순경" → 15일,
+// "27.2.28 이내" → 2027-02-28
+export function parsePayoutDate(text: string | null | undefined): string | null {
+  if (!text) return null;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const year = (y: string) => (y.length === 2 ? 2000 + Number(y) : Number(y));
+  const full = text.match(/(\d{4}|\d{2})\s*[.\-년]\s*(\d{1,2})\s*[.\-월]\s*(\d{1,2})\s*일?/);
+  if (full) return `${year(full[1])}-${pad(Number(full[2]))}-${pad(Number(full[3]))}`;
+  const month = text.match(/(\d{4})\s*[.\-년]\s*(\d{1,2})\s*월?\s*(초|중순|말)?/);
+  if (month) {
+    const y = Number(month[1]);
+    const m = Number(month[2]);
+    const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const day = month[3] === "초" ? 5 : month[3] === "중순" ? 15 : lastDay;
+    return `${y}-${pad(m)}-${pad(day)}`;
+  }
+  return null;
+}

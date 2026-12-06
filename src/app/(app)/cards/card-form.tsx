@@ -9,6 +9,7 @@ export type CardFormValues = {
   spendTargetType: "CUMULATIVE" | "MONTHLY";
   spendTarget: number | "";
   spendDeadline: string;
+  expectedPayoutAt: string; // 비어 있을 수 있다
   retentionMonths: number;
   reissueBlockMonths: number;
   memo: string;
@@ -88,8 +89,12 @@ export function CardForm({
         </Field>
       </div>
 
+      <Field label="예상 혜택 제공일" hint="유지 기간은 이날(받으면 받은 날)부터 셉니다">
+        <input type="date" name="expectedPayoutAt" defaultValue={values.expectedPayoutAt} className={input} />
+      </Field>
+
       <div className="grid grid-cols-2 gap-3">
-        <Field label="유지 조건 (개월)" hint="이 기간 안에 해지하면 환수">
+        <Field label="유지 조건 (개월)" hint="혜택 받은 뒤 이 기간 안에 탈회하면 환수">
           <input type="number" inputMode="numeric" name="retentionMonths" defaultValue={values.retentionMonths} required min={0} max={60} className={input} />
         </Field>
         <Field label="재발급 제한 (개월)" hint="해지 후 신규로 인정받기까지">

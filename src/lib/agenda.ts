@@ -48,9 +48,11 @@ export function buildAgenda(cards: AgendaCard[], now = new Date()): AgendaItem[]
       }
     }
 
-    // 혜택 입금 확인: 실적 마감 후 45일이 지나도 "혜택 받음"이 아님
+    // 혜택 입금 확인: 예상 혜택 제공일 + 7일(없으면 실적 마감 후 45일)이 지나도 "혜택 받음"이 아님
     if (status === "WAITING" || status === "FAILED") {
-      const checkAt = new Date(card.spendDeadline.getTime() + PAYOUT_GRACE_DAYS * 86_400_000);
+      const checkAt = card.expectedPayoutAt
+        ? new Date(card.expectedPayoutAt.getTime() + 7 * 86_400_000)
+        : new Date(card.spendDeadline.getTime() + PAYOUT_GRACE_DAYS * 86_400_000);
       if (status === "WAITING" && checkAt <= now) {
         items.push({ key: `${card.id}-payout`, href, title: card.name, text: "혜택 입금됐는지 확인", due: null, tone: "urgent" });
       }
