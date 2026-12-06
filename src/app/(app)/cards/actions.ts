@@ -17,6 +17,7 @@ async function userId(): Promise<string> {
 }
 
 async function ownCard(cardId: string) {
+  z.string().max(50).parse(cardId);
   const uid = await userId();
   const card = await prisma.card.findFirst({ where: { id: cardId, userId: uid }, select: { id: true } });
   if (!card) throw new Error("카드를 찾을 수 없습니다");
@@ -99,6 +100,7 @@ export async function addSpend(cardId: string, formData: FormData) {
 }
 
 export async function deleteSpend(cardId: string, spendId: string) {
+  z.string().max(50).parse(spendId);
   await ownCard(cardId);
   await prisma.spendEntry.deleteMany({ where: { id: spendId, cardId } });
   refresh();
@@ -122,6 +124,7 @@ export async function cancelCard(cardId: string, formData: FormData) {
 }
 
 export async function undoCardState(cardId: string, field: "benefit" | "cancel") {
+  z.enum(["benefit", "cancel"]).parse(field);
   await ownCard(cardId);
   await prisma.card.update({
     where: { id: cardId },
@@ -144,9 +147,13 @@ async function updateChecklist(cardId: string, change: (list: ReturnType<typeof 
   refresh();
 }
 
+// Server Action 인자는 클라이언트가 바꿔 보낼 수 있다. 순번은 정수로 검사한다("__proto__" 같은 값 차단).
+const itemIndex = z.number().int().min(0).max(29);
+
 export async function toggleChecklistItem(cardId: string, index: number) {
+  const i = itemIndex.parse(index);
   await updateChecklist(cardId, (list) => {
-    if (list[index]) list[index].done = !list[index].done;
+    if (i < list.length) list[i].done = !list[i].done;
   });
 }
 
@@ -158,7 +165,8 @@ export async function addChecklistItem(cardId: string, formData: FormData) {
 }
 
 export async function removeChecklistItem(cardId: string, index: number) {
+  const i = itemIndex.parse(index);
   await updateChecklist(cardId, (list) => {
-    list.splice(index, 1);
+    if (i < list.length) list.splice(i, 1);
   });
 }
