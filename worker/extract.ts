@@ -43,8 +43,10 @@ const PAYOUT_PATTERNS: [PayoutMethod, RegExp][] = [
   ["POINT", /(?:캐시백|혜택|이벤트)[^\n%]{0,40}(?:포인트|하나머니|포인트리|마일리지)\s*(?:로\s*)?(?:지급|제공|적립|환급)/],
 ];
 
-// 다른 이벤트 이력·제외 조건을 말하는 줄("…포인트 적립 등)을 받은 경우 제외")은 지급 방식이 아니다.
-const NOT_PAYOUT_LINE = /받은|받으신|이력|제외|수령|중복/;
+// 지급 방식이 아닌 줄은 건너뛴다.
+// - 다른 이벤트 이력·제외 조건("…포인트 적립 등)을 받은 경우 제외")
+// - 카드 부가서비스 설명("10% 청구할인", "1.5% M포인트 적립")
+const NOT_PAYOUT_LINE = /받은|받으신|이력|제외|수령|중복|%/;
 
 export function payoutMethod(rawText: string): PayoutMethod | null {
   const lines = rawText.split("\n");
