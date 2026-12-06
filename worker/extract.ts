@@ -20,7 +20,7 @@ const AFTER_CONDITION =
   /(?:이용|사용|결제)\s*시\s*,?\s*(?:최대\s*)?([\d.,]+)(?:\s*\+\s*[\d.,]+)?\s*만\s*원\s*(?:캐시백|받기|혜택|청구\s*할인|할인|상당)?/;
 const BARE_CASHBACK = /([\d.,]+)\s*만\s*원\s*(?:캐시백|청구\s*할인)/;
 
-export function primaryCashback(conditionText: string | null, rawText: string): number | null {
+export function primaryCashback(conditionText: string | null, rawText: string, promoText?: string | null): number | null {
   const fromCondition = conditionText?.match(AFTER_CONDITION);
   if (fromCondition) return MAN(fromCondition[1]);
   // 요약에 조건이 없으면 원문에서 "…이용 시 N만원 캐시백"이 나오는 첫 줄을 쓴다.
@@ -29,7 +29,10 @@ export function primaryCashback(conditionText: string | null, rawText: string): 
     if (m && /캐시백|받기|청구\s*할인|할인/.test(line)) return MAN(m[1]);
   }
   const bare = conditionText?.match(BARE_CASHBACK);
-  return bare ? MAN(bare[1]) : null;
+  if (bare) return MAN(bare[1]);
+  // 사용 조건이 없는 이벤트(예: 신규회원 연회비 캐시백)는 목록 금액이 곧 1차 혜택이다. "최대 N만원"은 합계라서 쓰지 않는다.
+  if (promoText && !/최대/.test(promoText)) return parseAmount(promoText);
+  return null;
 }
 
 // 1차 캐시백을 받는 방식. 원문에서 가장 먼저 나오는 지급 방식 문장을 따른다(주 이벤트 설명이 앞에 온다).
@@ -40,13 +43,21 @@ const PAYOUT_PATTERNS: [PayoutMethod, RegExp][] = [
   ["POINT", /(?:캐시백|혜택|이벤트)[^\n%]{0,40}(?:포인트|하나머니|포인트리|마일리지)\s*(?:로\s*)?(?:지급|제공|적립|환급)/],
 ];
 
+// 다른 이벤트 이력·제외 조건을 말하는 줄("…포인트 적립 등)을 받은 경우 제외")은 지급 방식이 아니다.
+const NOT_PAYOUT_LINE = /받은|받으신|이력|제외|수령|중복/;
+
 export function payoutMethod(rawText: string): PayoutMethod | null {
-  let best: { method: PayoutMethod; at: number } | null = null;
-  for (const [method, re] of PAYOUT_PATTERNS) {
-    const at = rawText.search(re);
-    if (at >= 0 && (!best || at < best.at)) best = { method, at };
+  const lines = rawText.split("\n");
+  for (const line of lines) {
+    if (NOT_PAYOUT_LINE.test(line)) continue;
+    let best: { method: PayoutMethod; at: number } | null = null;
+    for (const [method, re] of PAYOUT_PATTERNS) {
+      const at = line.search(re);
+      if (at >= 0 && (!best || at < best.at)) best = { method, at };
+    }
+    if (best) return best.method; // 원문에서 가장 먼저 나오는 지급 방식 문장
   }
-  return best?.method ?? null;
+  return null;
 }
 
 // "2026.12.1 ~ 2026.12.31", "26.12.1 ~ 26.12.31", "2026. 12. 1 – 12. 31"

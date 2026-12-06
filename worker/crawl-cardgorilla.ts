@@ -57,7 +57,8 @@ type CardEvent = {
 };
 
 type Corp = { idx: number; name: string; logo_img?: { url?: string | null } | null };
-type PastEntry = { subject?: string | null; title?: string | null; detail?: string | null };
+// 지난 이벤트 항목: title이 카드사 이름("삼성카드", "BC 바로카드"), subject는 "지난 이벤트"
+type PastEntry = { title?: string | null; detail?: string | null };
 
 // 상세 창 HTML 하나에서 뽑은 내용
 type Detail = {
@@ -228,7 +229,7 @@ async function saveLiveEvent(issuer: string, url: string, c: CardEvent, detail: 
     sortOrder: c.sort_order,
     promoText,
     benefitAmount: promoText ? parseAmount(promoText) : null,
-    primaryCashback: primaryCashback(conditionText, rawText),
+    primaryCashback: primaryCashback(conditionText, rawText, promoText),
     payoutMethod: payoutMethod(rawText),
     cardKey: isCard ? String(c.idx) : null,
     conditionText,
@@ -310,8 +311,7 @@ async function crawlPast(page: Page) {
 
   let saved = 0;
   for (const entry of body.data) {
-    // subject가 카드사 이름 ("삼성카드", "BC 바로카드")
-    const issuer = (entry.subject ?? "").replace(/\s*전용관$/, "").trim();
+    const issuer = (entry.title ?? "").replace(/\s*전용관$/, "").trim();
     if (!issuer || !entry.detail) continue;
     for (const { label, modals } of await splitPastByMonth(page, entry.detail)) {
       for (const html of modals) {
@@ -330,7 +330,7 @@ async function crawlPast(page: Page) {
             cardName: card.name,
             promoText,
             benefitAmount: promoText ? parseAmount(promoText) : null,
-            primaryCashback: primaryCashback(detail.conditionText, detail.rawText),
+            primaryCashback: primaryCashback(detail.conditionText, detail.rawText, promoText),
             payoutMethod: payoutMethod(detail.rawText),
             cardKey: card.id,
             month,
