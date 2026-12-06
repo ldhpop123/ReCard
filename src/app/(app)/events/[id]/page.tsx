@@ -77,7 +77,7 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
       {summary ? (
         <SummaryCard summary={summary} />
       ) : (
-      <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-xl border border-neutral-200 p-4 text-sm">
+      <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-2xl bg-white p-4 text-sm">
         {event.conditionText && (
           <>
             <dt className="text-neutral-500">조건</dt>
@@ -110,7 +110,7 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
       {past.length > 0 && (
         <section className="mt-6">
           <h2 className="text-sm font-medium text-neutral-500">지난 이벤트</h2>
-          <ul className="mt-2 divide-y divide-neutral-100 text-sm">
+          <ul className="mt-2 divide-y divide-neutral-100 rounded-2xl bg-white px-4 text-sm">
             {past.map((p) => (
               <li key={p.id} className="flex items-baseline justify-between gap-3 py-2">
                 <span className="shrink-0 text-neutral-500">{p.month?.replace("-", ".")}</span>
@@ -151,7 +151,7 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
           </a>
         </div>
         {event.rawText && (
-          <details className="mt-2 rounded-xl border border-neutral-200 px-4 py-3">
+          <details className="mt-2 rounded-2xl bg-white px-4 py-3">
             <summary className="cursor-pointer text-sm text-neutral-600">원문 펼쳐 보기</summary>
             <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-neutral-800">{event.rawText}</p>
           </details>
@@ -161,7 +161,7 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
       <div className="mt-8 grid gap-2">
         <Link
           href={`/cards/new?event=${event.id}`}
-          className="block rounded-xl bg-neutral-900 py-3.5 text-center text-sm font-medium text-white"
+          className="block rounded-xl bg-accent py-3.5 text-center text-sm font-medium text-white"
         >
           이 이벤트로 발급했어요
         </Link>
@@ -169,7 +169,7 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
           href={event.sourceUrl}
           target="_blank"
           rel="noreferrer"
-          className="block rounded-xl border border-neutral-200 py-3.5 text-center text-sm font-medium"
+          className="block rounded-xl bg-white py-3.5 text-center text-sm font-medium"
         >
           카드고릴라에서 응모·발급하기
         </a>
@@ -198,7 +198,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 function SummaryCard({ summary: s }: { summary: Summary }) {
   const p = s.primary;
   return (
-    <section className="mt-6 rounded-2xl border border-neutral-200 p-4">
+    <section className="mt-6 rounded-2xl bg-white p-4">
       <p className="font-medium">{s.headline}</p>
 
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">

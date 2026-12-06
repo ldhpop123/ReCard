@@ -11,7 +11,7 @@ export default function CardsPage({ searchParams }: PageProps<"/cards">) {
     <main className="mx-auto w-full max-w-2xl px-4 pb-8">
       <header className="flex items-end justify-between pt-6 pb-3">
         <h1 className="text-xl font-semibold tracking-tight">내 카드</h1>
-        <Link href="/cards/new" className="rounded-full bg-neutral-900 px-4 py-2 text-sm font-medium text-white">
+        <Link href="/cards/new" className="rounded-full bg-accent px-4 py-2 text-sm font-medium text-white">
           + 등록
         </Link>
       </header>
@@ -42,7 +42,7 @@ async function CardList({ searchParams }: { searchParams: PageProps<"/cards">["s
 
   return (
     <>
-      <section className="rounded-2xl border border-neutral-200 p-5">
+      <section className="rounded-2xl bg-white p-5">
         <p className="text-sm text-neutral-500">누적 순이익</p>
         <p className="mt-1 text-3xl font-semibold tracking-tight">{signedWon(totalNet)}</p>
         <p className="mt-1 text-sm text-neutral-500">받을 혜택까지 포함하면 {signedWon(totalExpected)}</p>
@@ -66,7 +66,7 @@ async function CardList({ searchParams }: { searchParams: PageProps<"/cards">["s
           )}
         </div>
       ) : (
-        <ul className="mt-2 divide-y divide-neutral-100">
+        <ul className="mt-2 divide-y divide-neutral-100 rounded-2xl bg-white px-4">
           {shown.map(({ card, status, progress, profit: p }) => {
             const ratio = progress.target > 0 ? Math.min(1, progress.spent / progress.target) : 1;
             const dday = daysUntil(card.spendDeadline, now);
@@ -86,14 +86,14 @@ async function CardList({ searchParams }: { searchParams: PageProps<"/cards">["s
                   {status === "SPENDING" && (
                     <div className="mt-3">
                       <div className="h-1.5 overflow-hidden rounded-full bg-neutral-100">
-                        <div className="h-full rounded-full bg-neutral-900" style={{ width: `${ratio * 100}%` }} />
+                        <div className="h-full rounded-full bg-accent" style={{ width: `${ratio * 100}%` }} />
                       </div>
                       <p className="mt-1.5 flex justify-between text-xs text-neutral-500">
                         <span>
                           {formatWon(progress.spent)} / {formatWon(progress.target)}
                           {card.spendTargetType === "MONTHLY" && " (이번 달)"}
                         </span>
-                        <span className={dday <= 3 ? "font-medium text-red-600" : ""}>
+                        <span className={dday <= 3 ? "font-medium text-accent" : ""}>
                           {formatWon(progress.remaining)} 남음 · D-{Math.max(0, dday)}
                         </span>
                       </p>
@@ -117,7 +117,7 @@ function Tab({ href, label, active }: { href: string; label: string; active: boo
   return (
     <Link
       href={href}
-      className={`rounded-full px-3.5 py-1.5 text-sm ${active ? "bg-neutral-900 text-white" : "border border-neutral-200 text-neutral-600"}`}
+      className={`rounded-full px-3.5 py-1.5 text-sm ${active ? "bg-neutral-900 text-white" : "bg-white text-neutral-600"}`}
     >
       {label}
     </Link>

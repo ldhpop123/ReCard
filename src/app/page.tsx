@@ -16,12 +16,12 @@ export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-10 px-6 py-16">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">RE:card</h1>
+        <h1 className="text-3xl font-semibold tracking-tight"><span className="text-accent">RE:</span>card</h1>
         <p className="mt-2 text-neutral-500">신규 카드 캐시백, 놓치지 않게.</p>
       </div>
       {isPending || session ? null : (
         <button
-          className="rounded-xl border border-neutral-200 px-4 py-3.5 font-medium shadow-sm active:bg-neutral-50"
+          className="rounded-xl bg-accent px-4 py-3.5 font-medium text-white active:opacity-90"
           onClick={() => authClient.signIn.social({ provider: "google", callbackURL: "/home" })}
         >
           Google로 시작하기

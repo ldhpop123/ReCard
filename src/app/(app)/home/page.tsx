@@ -11,7 +11,7 @@ export default function HomePage() {
   return (
     <main className="mx-auto w-full max-w-2xl px-4 pb-8">
       <header className="pt-6 pb-3">
-        <h1 className="text-xl font-semibold tracking-tight">RE:card</h1>
+        <h1 className="text-xl font-semibold tracking-tight"><span className="text-accent">RE:</span>card</h1>
       </header>
       <Suspense fallback={<p className="py-10 text-center text-sm text-neutral-400">불러오는 중…</p>}>
         <Home />
@@ -54,7 +54,7 @@ async function Home() {
 
   return (
     <>
-      <section className="rounded-2xl border border-neutral-200 p-5">
+      <section className="rounded-2xl bg-white p-5">
         <p className="text-sm text-neutral-500">누적 순이익</p>
         <p className="mt-1 text-3xl font-semibold tracking-tight">
           {net < 0 ? "−" : net > 0 ? "+" : ""}
@@ -70,11 +70,11 @@ async function Home() {
       <section className="mt-8">
         <h2 className="font-medium">챙길 것</h2>
         {agenda.length === 0 ? (
-          <p className="mt-3 rounded-xl bg-neutral-50 px-4 py-5 text-center text-sm text-neutral-500">
+          <p className="mt-3 rounded-2xl bg-white px-4 py-5 text-center text-sm text-neutral-500">
             {cards.length === 0 ? "카드를 등록하면 마감일과 할 일을 여기서 알려드려요." : "앞으로 2주 안에 챙길 일이 없어요."}
           </p>
         ) : (
-          <ul className="mt-2 divide-y divide-neutral-100">
+          <ul className="mt-2 divide-y divide-neutral-100 rounded-2xl bg-white px-4">
             {agenda.map((item) => (
               <AgendaRow key={item.key} item={item} now={now} />
             ))}
@@ -90,7 +90,7 @@ async function Home() {
               전체 보기
             </Link>
           </div>
-          <ul className="mt-2 divide-y divide-neutral-100">
+          <ul className="mt-2 divide-y divide-neutral-100 rounded-2xl bg-white px-4">
             {top.map((e) => (
               <li key={e.id}>
                 <Link href={`/events/${e.id}`} className="flex items-center gap-3 py-3 active:bg-neutral-50">
@@ -98,7 +98,7 @@ async function Home() {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={`/card-images/${e.imagePath}`} alt="" className="h-12 w-12 shrink-0 object-contain" />
                   ) : (
-                    <div className="h-12 w-12 shrink-0 rounded-md bg-neutral-50" />
+                    <div className="h-12 w-12 shrink-0 rounded-md bg-neutral-100" />
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="text-xs text-neutral-500">
@@ -131,9 +131,9 @@ function Money({ label, value }: { label: string; value: number }) {
 }
 
 const TONE: Record<AgendaItem["tone"], string> = {
-  urgent: "bg-red-500",
-  normal: "bg-neutral-900",
-  good: "bg-emerald-500",
+  urgent: "bg-accent",
+  normal: "bg-neutral-400",
+  good: "bg-neutral-900",
 };
 
 function AgendaRow({ item, now }: { item: AgendaItem; now: Date }) {
@@ -146,7 +146,7 @@ function AgendaRow({ item, now }: { item: AgendaItem; now: Date }) {
           <p className="truncate text-sm font-medium">{item.text}</p>
           <p className="truncate text-xs text-neutral-500">{item.title}</p>
         </div>
-        <span className={`shrink-0 text-sm ${item.tone === "urgent" ? "font-medium text-red-600" : "text-neutral-500"}`}>
+        <span className={`shrink-0 text-sm ${item.tone === "urgent" ? "font-medium text-accent" : "text-neutral-500"}`}>
           {days === null ? "지금" : days <= 0 ? "오늘" : `D-${days}`}
         </span>
       </Link>

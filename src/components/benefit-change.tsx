@@ -16,7 +16,7 @@ export function BenefitChange({
   return (
     <span
       className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-medium ${
-        up ? "bg-red-50 text-red-600" : "bg-blue-50 text-blue-600"
+        up ? "bg-accent-soft text-accent" : "bg-neutral-100 text-neutral-500"
       }`}
       title={`${label ?? "이전"} ${formatWon(previous)}`}
     >
@@ -28,5 +28,5 @@ export function BenefitChange({
 
 // 지난 이벤트 기록이 없는 카드: 증감 대신 "신규"
 export function NewBadge() {
-  return <span className="inline-flex rounded-full bg-neutral-900 px-2 py-0.5 text-xs font-medium text-white">신규</span>;
+  return <span className="inline-flex rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-white">신규</span>;
 }

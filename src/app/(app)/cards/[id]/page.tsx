@@ -28,7 +28,7 @@ import { parseChecklist } from "@/lib/checklist";
 import { StatusChip } from "../status-chip";
 import { ConfirmButton } from "../confirm-button";
 
-const input = "rounded-lg border border-neutral-200 bg-white px-3 py-2 text-base outline-none focus:border-neutral-900";
+const input = "rounded-lg border border-neutral-200 bg-white px-3 py-2 text-base outline-none focus:border-accent";
 
 export default function CardDetailPage({ params }: PageProps<"/cards/[id]">) {
   return (
@@ -120,7 +120,7 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
         </div>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-neutral-100">
           <div
-            className={`h-full rounded-full ${progress.met ? "bg-emerald-500" : "bg-neutral-900"}`}
+            className={`h-full rounded-full ${progress.met ? "bg-neutral-900" : "bg-accent"}`}
             style={{ width: `${ratio * 100}%` }}
           />
         </div>
@@ -135,7 +135,7 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
         {progress.months && (
           <ul className="mt-2 flex flex-wrap gap-1.5 text-xs">
             {progress.months.map((m) => (
-              <li key={m.month} className={`rounded-full px-2 py-0.5 ${m.met ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-500"}`}>
+              <li key={m.month} className={`rounded-full px-2 py-0.5 ${m.met ? "bg-neutral-900 text-white" : "bg-white text-neutral-500"}`}>
                 {m.month.slice(5)}월 {formatWon(m.spent)}
               </li>
             ))}
@@ -146,12 +146,12 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
           <form action={addSpend.bind(null, card.id)} className="mt-4 flex gap-2">
             <input type="number" inputMode="numeric" name="amount" placeholder="사용 금액 (원)" required min={1} className={`${input} min-w-0 flex-1`} />
             <input type="date" name="spentAt" defaultValue={today} required className={`${input} w-36`} />
-            <button className="shrink-0 rounded-lg bg-neutral-900 px-4 text-sm font-medium text-white">추가</button>
+            <button className="shrink-0 rounded-lg bg-accent px-4 text-sm font-medium text-white">추가</button>
           </form>
         )}
 
         {card.spends.length > 0 && (
-          <ul className="mt-3 divide-y divide-neutral-100 text-sm">
+          <ul className="mt-3 divide-y divide-neutral-100 rounded-2xl bg-white px-4 text-sm">
             {card.spends.map((s) => (
               <li key={s.id} className="flex items-center justify-between py-2">
                 <span className="text-neutral-500">{fmtDate(s.spentAt)}</span>
@@ -195,7 +195,7 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
           <form action={markBenefitReceived.bind(null, card.id)} className="flex gap-2">
             <input type="number" inputMode="numeric" name="amount" defaultValue={card.benefitAmount} required min={0} className={`${input} min-w-0 flex-1`} />
             <input type="date" name="receivedAt" defaultValue={today} required className={`${input} w-36`} />
-            <button className="shrink-0 rounded-lg border border-neutral-900 px-3 text-sm font-medium">혜택 받음</button>
+            <button className="shrink-0 rounded-lg border border-neutral-200 bg-white px-3 text-sm font-medium">혜택 받음</button>
           </form>
         )}
         {card.cancelledAt ? (
@@ -205,7 +205,7 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
             <input type="date" name="cancelledAt" defaultValue={today} required className={`${input} min-w-0 flex-1`} />
             <ConfirmButton
               message={now < retentionEnd ? `유지 조건(${fmtDate(retentionEnd)}) 전입니다. 해지하면 혜택이 환수될 수 있어요. 해지로 표시할까요?` : "해지로 표시할까요?"}
-              className="shrink-0 rounded-lg border border-neutral-200 px-3 text-sm"
+              className="shrink-0 rounded-lg border border-neutral-200 bg-white px-3 text-sm"
             >
               해지
             </ConfirmButton>
@@ -227,7 +227,7 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
       )}
 
       <form action={deleteCard.bind(null, card.id)} className="mt-10">
-        <ConfirmButton message="이 카드를 삭제할까요? 사용액 기록도 함께 지워집니다." className="text-sm text-red-500">
+        <ConfirmButton message="이 카드를 삭제할까요? 사용액 기록도 함께 지워집니다." className="text-sm text-accent">
           카드 삭제
         </ConfirmButton>
       </form>
@@ -246,7 +246,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 function Done({ label, undo }: { label: string; undo: () => Promise<void> }) {
   return (
-    <form action={undo} className="flex items-center justify-between rounded-lg bg-neutral-50 px-3 py-2.5 text-sm">
+    <form action={undo} className="flex items-center justify-between rounded-xl bg-white px-3 py-2.5 text-sm">
       <span>{label}</span>
       <button className="text-neutral-400">되돌리기</button>
     </form>
@@ -261,7 +261,7 @@ function Checklist({ cardId, value }: { cardId: string; value: unknown }) {
       <div className="flex items-baseline justify-between">
         <h2 className="font-medium">수령 체크리스트</h2>
         {items.length > 0 && (
-          <span className={`text-sm ${done === items.length ? "text-emerald-600" : "text-neutral-500"}`}>
+          <span className={`text-sm ${done === items.length ? "text-neutral-900" : "text-neutral-500"}`}>
             {done}/{items.length}
           </span>
         )}
@@ -273,7 +273,7 @@ function Checklist({ cardId, value }: { cardId: string; value: unknown }) {
               <button className="flex min-w-0 flex-1 items-center gap-3 text-left text-sm">
                 <span
                   className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs ${
-                    item.done ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300"
+                    item.done ? "border-accent bg-accent text-white" : "border-neutral-300 bg-white"
                   }`}
                 >
                   {item.done && "✓"}
@@ -291,7 +291,7 @@ function Checklist({ cardId, value }: { cardId: string; value: unknown }) {
       </ul>
       <form action={addChecklistItem.bind(null, cardId)} className="mt-2 flex gap-2">
         <input name="label" required maxLength={100} placeholder="항목 추가 (예: 자동이체 등록)" className={`${input} min-w-0 flex-1`} />
-        <button className="shrink-0 rounded-lg border border-neutral-200 px-3 text-sm">추가</button>
+        <button className="shrink-0 rounded-lg border border-neutral-200 bg-white px-3 text-sm">추가</button>
       </form>
     </section>
   );

@@ -17,7 +17,7 @@ export type CardFormValues = {
 };
 
 const input =
-  "w-full rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-base outline-none focus:border-neutral-900";
+  "w-full rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-base outline-none focus:border-accent";
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -106,7 +106,7 @@ export function CardForm({
         <textarea name="memo" defaultValue={values.memo} rows={3} maxLength={5000} className={input} />
       </Field>
 
-      <button type="submit" className="w-full rounded-xl bg-neutral-900 py-3.5 font-medium text-white active:bg-neutral-700">
+      <button type="submit" className="w-full rounded-xl bg-accent py-3.5 font-medium text-white active:opacity-90">
         {submitLabel}
       </button>
     </form>

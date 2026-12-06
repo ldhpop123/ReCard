@@ -90,7 +90,7 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
               key={i.id}
               href={href({ ...f, issuer: active ? null : i.name })}
               className={`flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2.5 ${
-                active ? "border-neutral-900 bg-neutral-50" : "border-neutral-200"
+                active ? "border-accent bg-white" : "border-transparent bg-white"
               } ${canGet(i.name) ? "" : "opacity-40"}`}
             >
               {i.logoPath ? (
@@ -118,7 +118,7 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
       <Link href={href({ ...f, available: !f.available })} className="mt-3 inline-flex items-center gap-2 text-sm text-neutral-600">
         <span
           className={`flex h-4 w-4 items-center justify-center rounded border text-[10px] ${
-            f.available ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300"
+            f.available ? "border-accent bg-accent text-white" : "border-neutral-300 bg-white"
           }`}
         >
           {f.available && "✓"}
@@ -131,7 +131,7 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
         <p className="py-10 text-center text-sm text-neutral-400">조건에 맞는 이벤트가 없습니다.</p>
       )}
 
-      <ul className="divide-y divide-neutral-100">
+      <ul className="divide-y divide-neutral-100 rounded-2xl bg-white px-4">
         {shown.map((e) => {
           const prev = e.cardKey ? lastPast.get(e.cardKey) : undefined;
           return (
@@ -201,7 +201,7 @@ function Chip({ href, label, active }: { href: string; label: string; active: bo
     <Link
       href={href}
       className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm ${
-        active ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-200 text-neutral-700"
+        active ? "border-neutral-900 bg-neutral-900 text-white" : "border-transparent bg-white text-neutral-700"
       }`}
     >
       {label}
@@ -211,7 +211,7 @@ function Chip({ href, label, active }: { href: string; label: string; active: bo
 
 function CardImage({ path, alt }: { path: string | null; alt: string }) {
   if (!path) {
-    return <div className="h-16 w-11 shrink-0 rounded-md border border-neutral-200 bg-neutral-50" />;
+    return <div className="h-16 w-11 shrink-0 rounded-md bg-neutral-100" />;
   }
   // 카드 이미지는 가로형·세로형이 섞여 있어서 틀 안에 맞춰 넣는다.
   return (

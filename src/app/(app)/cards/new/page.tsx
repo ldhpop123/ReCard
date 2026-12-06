@@ -65,7 +65,7 @@ async function NewCardForm({ searchParams }: { searchParams: PageProps<"/cards/n
   return (
     <>
       {event && (
-        <p className="mb-5 rounded-lg bg-neutral-50 px-3 py-2.5 text-sm text-neutral-600">
+        <p className="mb-5 rounded-xl bg-white px-3 py-2.5 text-sm text-neutral-600">
           <b className="font-medium text-neutral-900">{event.cardName}</b> 이벤트로 미리 채웠습니다
           {summary ? " (AI 정리 기준)" : ""}. 실적 마감일과 유지 조건은 원문을 보고 확인하세요.
           {info?.annualFeeText && <span className="mt-1 block text-neutral-500">연회비: {info.annualFeeText}</span>}
