@@ -96,11 +96,20 @@ async function openAndCapture<T>(page: Page, url: string, matcher: (u: string) =
 async function loadIssuers(page: Page): Promise<IssuerPage[]> {
   const corps = await openAndCapture<Corp[]>(page, `${BASE}/event`, (u) => u.includes("/v1/card_corps/events"));
   const tiles = await page.$$eval("a.cashback", (as) =>
-    as.map((a) => ({ href: a.getAttribute("href") ?? "", text: (a as HTMLElement).innerText })),
+    as.map((a) => ({
+      href: a.getAttribute("href") ?? "",
+      text: (a as HTMLElement).innerText,
+      img: a.querySelector("img")?.getAttribute("src") ?? null, // 캐시백 탭의 카드사 타일 이미지
+    })),
   );
+  const tileImage = new Map<number, string>();
   const pages = tiles
-    .map((t) => ({ m: t.href.match(/^\/event\/detail\/(\d+)$/), text: t.text }))
-    .filter((t): t is { m: RegExpMatchArray; text: string } => !!t.m)
+    .map((t) => ({ m: t.href.match(/^\/event\/detail\/(\d+)$/), text: t.text, img: t.img }))
+    .filter((t): t is { m: RegExpMatchArray; text: string; img: string | null } => !!t.m)
+    .map((t) => {
+      if (t.img) tileImage.set(Number(t.m[1]), t.img);
+      return t;
+    })
     .map((t) => ({
       // "삼성카드\n\n최대 118만원 받기" → "삼성카드", "롯데카드 전용관" → "롯데카드"
       issuer: t.text.split("\n")[0].replace(/\s*전용관$/, "").trim(),
@@ -112,9 +121,13 @@ async function loadIssuers(page: Page): Promise<IssuerPage[]> {
   // 카드사 표(로고 버튼용). 타일 순서대로, 진행 중 이벤트가 있는 카드사만 hasLive.
   await prisma.issuer.updateMany({ data: { hasLive: false } });
   for (const [order, p] of pages.entries()) {
+    // 카드사 이미지: 캐시백 탭의 카드사 타일 이미지(세로형), 없으면 카드사 로고
     const corp = Array.isArray(corps) ? corps.find((c) => c.idx === p.corpIdx) : undefined;
+    const tileUrl = tileImage.get(p.corpIdx);
     const logoUrl = corp?.logo_img?.url;
-    const logoPath = logoUrl ? await saveImage(`corp-${p.corpIdx}`, logoUrl).catch(() => null) : null;
+    const logoPath =
+      (tileUrl ? await saveImage(`issuer-${p.corpIdx}`, tileUrl).catch(() => null) : null) ??
+      (logoUrl ? await saveImage(`corp-${p.corpIdx}`, logoUrl).catch(() => null) : null);
     await prisma.issuer.upsert({
       where: { corpIdx: p.corpIdx },
       create: { name: p.issuer, corpIdx: p.corpIdx, logoPath, sortOrder: order, hasLive: true },

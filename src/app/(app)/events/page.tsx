@@ -117,9 +117,9 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
             >
               {i.logoPath ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={`/card-images/${i.logoPath}`} alt="" className="h-14 w-14 object-contain" />
+                <img src={`/card-images/${i.logoPath}`} alt="" className="h-16 w-auto object-contain" />
               ) : (
-                <span className="h-14 w-14" />
+                <span className="h-16" />
               )}
               <span className="w-full truncate text-center text-xs font-medium">{i.name.replace(/카드$/, "")}</span>
             </Link>
