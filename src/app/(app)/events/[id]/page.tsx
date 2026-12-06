@@ -6,6 +6,7 @@ import { requireSession } from "@/lib/session";
 import { formatMonthDay, formatWon } from "@/lib/format";
 import { BenefitChange, NewBadge } from "@/components/benefit-change";
 import { PAYOUT_LABEL } from "@/lib/payout";
+import { parseSummary, type Summary } from "@/lib/summary-schema";
 
 export default function EventDetailPage({ params }: PageProps<"/events/[id]">) {
   return (
@@ -25,6 +26,10 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
     include: { benefitChanges: { orderBy: { changedAt: "desc" }, take: 10 } },
   });
   if (!event) notFound();
+
+  // LLM 정리 결과 (원문 해시 기준). 없으면 수집기가 뽑은 정보만 보여준다.
+  const summaryRow = await prisma.eventSummary.findUnique({ where: { contentHash: event.contentHash } });
+  const summary = parseSummary(summaryRow?.data);
 
   // 같은 카드의 지난 이벤트(달별 1차 캐시백)
   const past = event.cardKey
@@ -69,6 +74,9 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
         </div>
       </div>
 
+      {summary ? (
+        <SummaryCard summary={summary} />
+      ) : (
       <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-xl border border-neutral-200 p-4 text-sm">
         {event.conditionText && (
           <>
@@ -97,6 +105,7 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
           </>
         )}
       </dl>
+      )}
 
       {past.length > 0 && (
         <section className="mt-6">
@@ -166,5 +175,99 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
         </a>
       </div>
     </article>
+  );
+}
+
+// "2026-12-31" → "12.31"
+function md(ymd: string | null) {
+  if (!ymd) return null;
+  const [, m, d] = ymd.split("-");
+  return `${Number(m)}.${Number(d)}`;
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <>
+      <dt className="text-neutral-500">{label}</dt>
+      <dd>{children}</dd>
+    </>
+  );
+}
+
+// LLM이 원문을 정리한 "한눈에 보기"
+function SummaryCard({ summary: s }: { summary: Summary }) {
+  const p = s.primary;
+  return (
+    <section className="mt-6 rounded-2xl border border-neutral-200 p-4">
+      <p className="font-medium">{s.headline}</p>
+
+      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+        {(p.cashbackWon !== null || p.condition) && (
+          <Row label="1차 혜택">
+            {p.cashbackWon !== null && <b className="font-semibold">{formatWon(p.cashbackWon)}</b>}
+            {p.condition && <span className="text-neutral-600"> · {p.condition}</span>}
+          </Row>
+        )}
+        {(p.spendStart || p.spendEnd) && (
+          <Row label="실적 기간">
+            {md(p.spendStart) ?? "?"} ~ {md(p.spendEnd) ?? "?"}
+            {p.spendType && <span className="text-neutral-500"> ({p.spendType})</span>}
+          </Row>
+        )}
+        {s.applyBy && <Row label="응모 마감">{md(s.applyBy)}</Row>}
+        {(s.payout.method || s.payout.when) && (
+          <Row label="받는 방법">
+            {[s.payout.method, s.payout.when].filter(Boolean).join(" · ")}
+          </Row>
+        )}
+        {(s.keepMonths !== null || s.clawback) && (
+          <Row label="유지 조건">
+            {s.keepMonths !== null && `${s.keepMonths}개월 `}
+            {s.clawback && <span className="text-neutral-600">{s.clawback}</span>}
+          </Row>
+        )}
+        {s.newCustomerRule && <Row label="신규 기준">{s.newCustomerRule}</Row>}
+      </dl>
+
+      {s.requirements.length > 0 && (
+        <div className="mt-4">
+          <p className="text-xs font-medium text-neutral-500">꼭 할 일</p>
+          <ul className="mt-1 space-y-0.5 text-sm">
+            {s.requirements.map((r) => (
+              <li key={r}>· {r}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {s.extras.length > 0 && (
+        <div className="mt-4">
+          <p className="text-xs font-medium text-neutral-500">추가 혜택</p>
+          <ul className="mt-1 space-y-0.5 text-sm">
+            {s.extras.map((x) => (
+              <li key={x.title} className="flex justify-between gap-3">
+                <span className="min-w-0">
+                  {x.title}
+                  {x.condition && <span className="text-neutral-500"> · {x.condition}</span>}
+                </span>
+                {x.cashbackWon !== null && <span className="shrink-0">{formatWon(x.cashbackWon)}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {s.excluded.length > 0 && (
+        <div className="mt-4">
+          <p className="text-xs font-medium text-neutral-500">실적·대상 제외</p>
+          <p className="mt-1 text-sm text-neutral-600">{s.excluded.join(" · ")}</p>
+        </div>
+      )}
+
+      <p className="mt-4 text-xs text-neutral-400">
+        AI가 원문을 정리한 내용이라 틀릴 수 있어요. 정확한 조건은 원문을 확인하세요.
+        {s.unclear.length > 0 && ` 확실하지 않은 점: ${s.unclear.join(", ")}`}
+      </p>
+    </section>
   );
 }

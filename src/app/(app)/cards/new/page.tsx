@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/session";
 import { parseSpendTarget, toDateInput } from "@/lib/issuers";
 import { addMonths } from "@/lib/card-logic";
+import { parseSummary } from "@/lib/summary-schema";
 import { createCard } from "../actions";
 import { CardForm, type CardFormValues } from "../card-form";
 
@@ -29,19 +30,25 @@ async function NewCardForm({ searchParams }: { searchParams: PageProps<"/cards/n
   const event =
     typeof eventId === "string" ? await prisma.event.findUnique({ where: { id: eventId } }) : null;
 
+  // LLM 정리가 있으면 실적 기간·금액·유지 개월을 그걸로 채운다.
+  const summary = event
+    ? parseSummary((await prisma.eventSummary.findUnique({ where: { contentHash: event.contentHash } }))?.data)
+    : null;
+  const p = summary?.primary;
+
   const today = new Date();
   const values: CardFormValues = {
     issuer: event?.issuer ?? "",
     name: event?.cardName ?? "",
     issuedAt: toDateInput(today),
     // 받을 혜택은 1차 캐시백 기준 ("최대 N만원"은 추가 이벤트까지 더한 금액)
-    benefitAmount: event?.primaryCashback ?? event?.benefitAmount ?? "",
+    benefitAmount: p?.cashbackWon ?? event?.primaryCashback ?? event?.benefitAmount ?? "",
     annualFee: event?.annualFee ?? "",
-    spendTargetType: "CUMULATIVE",
-    spendTarget: parseSpendTarget(event?.conditionText ?? null) ?? "",
-    // 이벤트 종료일이 있으면 그날, 없으면 발급일 + 1개월
-    spendDeadline: toDateInput(event?.endsAt ?? addMonths(today, 1)),
-    retentionMonths: 12,
+    spendTargetType: p?.spendType === "월별" ? "MONTHLY" : "CUMULATIVE",
+    spendTarget: p?.spendWon ?? parseSpendTarget(event?.conditionText ?? null) ?? "",
+    // 실적 기간 끝 → 이벤트 종료일 → 발급일 + 1개월
+    spendDeadline: p?.spendEnd ?? toDateInput(event?.endsAt ?? addMonths(today, 1)),
+    retentionMonths: summary?.keepMonths ?? 12,
     reissueBlockMonths: 6,
     memo: event?.conditionText ? `${event.conditionText}` : "",
     eventId: event?.id,

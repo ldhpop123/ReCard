@@ -8,6 +8,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fromDateInput } from "@/lib/issuers";
 import { defaultChecklist, parseChecklist } from "@/lib/checklist";
+import { parseSummary } from "@/lib/summary-schema";
 
 // Server Action은 직접 POST로도 부를 수 있으므로, 처리마다 로그인과 카드 주인을 확인한다.
 async function userId(): Promise<string> {
@@ -65,11 +66,21 @@ export async function createCard(formData: FormData) {
   const uid = await userId();
   const data = parseCard(formData);
   const event = data.eventId
-    ? await prisma.event.findUnique({ where: { id: data.eventId }, select: { id: true, rawText: true } })
+    ? await prisma.event.findUnique({
+        where: { id: data.eventId },
+        select: { id: true, rawText: true, contentHash: true },
+      })
     : null;
   if (!event) data.eventId = null;
-  // 수령 유의사항 체크리스트: 이벤트 원문에 나온 조건으로 기본 항목을 만든다.
-  const checklist = defaultChecklist(event?.rawText);
+  // 수령 유의사항 체크리스트: LLM 정리의 "꼭 할 일"이 있으면 그걸, 없으면 원문 키워드로 만든다.
+  const summary = event
+    ? parseSummary((await prisma.eventSummary.findUnique({ where: { contentHash: event.contentHash } }))?.data)
+    : null;
+  const checklist = summary?.requirements.length
+    ? [...new Set([...summary.requirements.map((r) => r.slice(0, 100)), "실적 제외 항목 확인 (상품권·세금·해외결제 등)", "혜택 입금 확인"])]
+        .slice(0, 30)
+        .map((label) => ({ label, done: false }))
+    : defaultChecklist(event?.rawText);
   const card = await prisma.card.create({ data: { ...data, userId: uid, checklist } });
   redirect(`/cards/${card.id}`);
 }
