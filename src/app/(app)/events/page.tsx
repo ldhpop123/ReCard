@@ -104,7 +104,7 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
       </section>
 
       {/* 카드사 이미지 버튼. 이미지 자체가 버튼이고, 다시 누르면 선택이 풀린다. */}
-      <nav className="mt-4 grid grid-cols-4 gap-3">
+      <nav className="mt-4 grid grid-cols-8 gap-2">
         {issuers.map((i) => {
           const active = f.issuer === i.name;
           return (
@@ -113,15 +113,15 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
               href={href({ ...f, issuer: active ? null : i.name })}
               aria-label={i.name}
               aria-pressed={active}
-              className={`block overflow-hidden rounded-xl transition ${
-                active ? "ring-2 ring-neutral-900 ring-offset-2 ring-offset-background" : f.issuer ? "opacity-60" : ""
+              className={`block overflow-hidden rounded-md transition ${
+                active ? "ring-2 ring-neutral-900 ring-offset-1 ring-offset-background" : f.issuer ? "opacity-60" : ""
               } ${canGet(i.name) ? "" : "opacity-40"}`}
             >
               {i.logoPath ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={`/card-images/${i.logoPath}`} alt={i.name} className="aspect-[2/3] w-full object-cover" />
               ) : (
-                <span className="flex aspect-[2/3] w-full items-center justify-center bg-white text-xs text-neutral-700">
+                <span className="flex aspect-[2/3] w-full items-center justify-center bg-white text-[9px] text-neutral-700">
                   {i.name}
                 </span>
               )}
