@@ -29,7 +29,6 @@ async function CardList({ searchParams }: { searchParams: PageProps<"/cards">["s
   const session = await requireSession();
   const { show } = await searchParams;
   const showCancelled = show === "cancelled";
-  const showTimeline = show === "timeline";
 
   const cards = await prisma.card.findMany({
     where: { userId: session.user.id },
@@ -53,15 +52,15 @@ async function CardList({ searchParams }: { searchParams: PageProps<"/cards">["s
         <p className="mt-1 text-sm text-neutral-400">받을 혜택까지 포함하면 {signedWon(totalExpected)}</p>
       </section>
 
+      {/* 카드별 기간 막대 (진행 중 화면에서 바로) */}
+      {!showCancelled && <CardTimeline cards={cards} images={images} now={now} part="bars" />}
+
       <nav className="mt-4 flex gap-2">
-        <Tab href="/cards" label={`진행 중 ${active.length}`} active={!showCancelled && !showTimeline} />
+        <Tab href="/cards" label={`진행 중 ${active.length}`} active={!showCancelled} />
         <Tab href="/cards?show=cancelled" label={`해지됨 ${rows.length - active.length}`} active={showCancelled} />
-        <Tab href="/cards?show=timeline" label="타임라인" active={showTimeline} />
       </nav>
 
-      {showTimeline ? (
-        <CardTimeline cards={cards} images={images} now={now} />
-      ) : shown.length === 0 ? (
+      {shown.length === 0 ? (
         <div className="py-14 text-center text-sm text-neutral-500">
           {showCancelled ? "해지한 카드가 없습니다." : (
             <>
@@ -114,6 +113,9 @@ async function CardList({ searchParams }: { searchParams: PageProps<"/cards">["s
           })}
         </ul>
       )}
+
+      {/* 다가오는 일정 (진행 중 화면 아래) */}
+      {!showCancelled && <CardTimeline cards={cards} images={images} now={now} part="upcoming" />}
     </>
   );
 }

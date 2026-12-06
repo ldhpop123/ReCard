@@ -65,12 +65,21 @@ function kstMonthDay(d: Date) {
   return new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric" }).format(d);
 }
 
-export function CardTimeline({ cards, images, now }: { cards: TimelineCard[]; images: Map<string, string>; now: Date }) {
+// part: "bars" = 카드별 기간 막대, "upcoming" = 다가오는 일정. 내 카드 화면에서 따로 배치한다.
+export function CardTimeline({
+  cards,
+  images,
+  now,
+  part,
+}: {
+  cards: TimelineCard[];
+  images: Map<string, string>;
+  now: Date;
+  part: "bars" | "upcoming";
+}) {
   // 재발급 가능일이 지난 지 한 달 넘은 카드는 빼서 화면을 가볍게
   const shown = cards.filter((c) => reissueAvailableAt(c).getTime() > now.getTime() - 30 * DAY);
-  if (shown.length === 0) {
-    return <p className="mt-3 card py-10 text-center text-sm text-neutral-600">보여줄 카드가 없습니다.</p>;
-  }
+  if (shown.length === 0) return null;
 
   // 가로축: 가장 이른 발급월 1일 ~ 가장 늦은 재발급 가능일 (최대 24개월)
   const startRaw = new Date(Math.min(...shown.map((c) => c.issuedAt.getTime())));
@@ -98,10 +107,10 @@ export function CardTimeline({ cards, images, now }: { cards: TimelineCard[]; im
     byMonth.set(key, [...(byMonth.get(key) ?? []), m]);
   }
 
-  return (
-    <>
-      {/* 카드별 기간 막대 */}
-      <section className="mt-3 card p-4">
+  if (part === "bars")
+    return (
+      <section className="mt-4 card p-4">
+        <h2 className="mb-2 text-base font-semibold">타임라인</h2>
         <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-neutral-600">
           {LEGEND.map((l) => (
             <span key={l.key} className="flex items-center gap-1">
@@ -131,9 +140,10 @@ export function CardTimeline({ cards, images, now }: { cards: TimelineCard[]; im
           ))}
         </div>
       </section>
+    );
 
-      {/* 다가오는 일정 */}
-      <section className="mt-4">
+  return (
+      <section className="mt-6">
         <h2 className="px-1 text-base font-semibold">다가오는 일정</h2>
         {byMonth.size === 0 ? (
           <p className="mt-2 card py-8 text-center text-sm text-neutral-600">다가오는 일정이 없습니다.</p>
@@ -165,7 +175,6 @@ export function CardTimeline({ cards, images, now }: { cards: TimelineCard[]; im
           ))
         )}
       </section>
-    </>
   );
 }
 
