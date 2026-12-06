@@ -7,6 +7,7 @@ import { cardStatus, daysUntil, profit, spendProgress } from "@/lib/card-logic";
 import { StatusChip } from "./status-chip";
 import { cardImagePaths } from "@/lib/card-images";
 import { CardThumb } from "@/components/card-thumb";
+import { CardTimeline } from "./timeline";
 
 export default function CardsPage({ searchParams }: PageProps<"/cards">) {
   return (
@@ -28,6 +29,7 @@ async function CardList({ searchParams }: { searchParams: PageProps<"/cards">["s
   const session = await requireSession();
   const { show } = await searchParams;
   const showCancelled = show === "cancelled";
+  const showTimeline = show === "timeline";
 
   const cards = await prisma.card.findMany({
     where: { userId: session.user.id },
@@ -52,11 +54,14 @@ async function CardList({ searchParams }: { searchParams: PageProps<"/cards">["s
       </section>
 
       <nav className="mt-4 flex gap-2">
-        <Tab href="/cards" label={`진행 중 ${active.length}`} active={!showCancelled} />
+        <Tab href="/cards" label={`진행 중 ${active.length}`} active={!showCancelled && !showTimeline} />
         <Tab href="/cards?show=cancelled" label={`해지됨 ${rows.length - active.length}`} active={showCancelled} />
+        <Tab href="/cards?show=timeline" label="타임라인" active={showTimeline} />
       </nav>
 
-      {shown.length === 0 ? (
+      {showTimeline ? (
+        <CardTimeline cards={cards} images={images} now={now} />
+      ) : shown.length === 0 ? (
         <div className="py-14 text-center text-sm text-neutral-500">
           {showCancelled ? "해지한 카드가 없습니다." : (
             <>
