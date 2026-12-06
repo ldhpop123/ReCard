@@ -56,7 +56,11 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
               1차 {event.primaryCashback !== null ? formatWon(event.primaryCashback) : "-"}
             </span>
             {past[0] ? (
-              <BenefitChange current={event.primaryCashback} previous={past[0].primaryCashback} label="지난달" />
+              <BenefitChange
+                current={event.primaryCashback}
+                previous={past[0].primaryCashback}
+                label={past[0].month ? `${Number(past[0].month.slice(5))}월` : "이전"}
+              />
             ) : (
               <BenefitChange current={event.benefitAmount} previous={event.prevBenefitAmount} />
             )}

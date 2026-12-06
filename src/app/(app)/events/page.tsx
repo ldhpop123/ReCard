@@ -53,15 +53,17 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
     prisma.card.findMany({ where: { userId: session.user.id }, include: { spends: true } }),
   ]);
 
-  // 같은 카드의 가장 최근 지난 이벤트(지난달) 1차 캐시백. 지난달 대비 증감을 보여준다.
+  // 같은 카드의 가장 최근 지난 이벤트 1차 캐시백. "10월 대비 ▲2만원"처럼 비교한 달을 함께 보여준다.
   const cardKeys = events.map((e) => e.cardKey).filter((k): k is string => !!k);
   const past = await prisma.event.findMany({
     where: { source: "cardgorilla-past", cardKey: { in: cardKeys } },
     select: { cardKey: true, month: true, primaryCashback: true },
     orderBy: { month: "desc" },
   });
-  const lastMonth = new Map<string, number | null>();
-  for (const p of past) if (p.cardKey && !lastMonth.has(p.cardKey)) lastMonth.set(p.cardKey, p.primaryCashback);
+  const lastPast = new Map<string, { month: string | null; amount: number | null }>();
+  for (const p of past) {
+    if (p.cardKey && !lastPast.has(p.cardKey)) lastPast.set(p.cardKey, { month: p.month, amount: p.primaryCashback });
+  }
 
   // 내 카드로 본 카드사별 신규 혜택 가능 여부. 카드가 없는 카드사는 항상 가능.
   const now = new Date();
@@ -131,7 +133,7 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
 
       <ul className="divide-y divide-neutral-100">
         {shown.map((e) => {
-          const prevMonth = e.cardKey ? lastMonth.get(e.cardKey) : undefined;
+          const prev = e.cardKey ? lastPast.get(e.cardKey) : undefined;
           return (
             <li key={e.id}>
               <Link
@@ -152,9 +154,9 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
                   <p className="text-[11px] text-neutral-400">1차</p>
                   <p className="font-semibold">{e.primaryCashback !== null ? formatWon(e.primaryCashback) : "-"}</p>
                   <div className="mt-0.5 flex items-center justify-end gap-1.5">
-                    {/* 지난달 같은 카드 대비. 지난달 기록이 없으면 직전 수집 대비 혜택 금액 */}
-                    {prevMonth !== undefined ? (
-                      <BenefitChange current={e.primaryCashback} previous={prevMonth} label="지난달" />
+                    {/* 같은 카드의 가장 최근 지난 이벤트 대비. 기록이 없으면 직전 수집 대비 혜택 금액 */}
+                    {prev ? (
+                      <BenefitChange current={e.primaryCashback} previous={prev.amount} label={monthLabel(prev.month)} />
                     ) : (
                       <BenefitChange current={e.benefitAmount} previous={e.prevBenefitAmount} />
                     )}
@@ -171,6 +173,11 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
       <LastSeen events={events} />
     </>
   );
+}
+
+// "2026-10" → "10월"
+function monthLabel(month: string | null) {
+  return month ? `${Number(month.slice(5))}월` : "이전";
 }
 
 function LastSeen({ events }: { events: { lastSeenAt: Date }[] }) {
