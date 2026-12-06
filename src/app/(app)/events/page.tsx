@@ -89,17 +89,17 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
             <Link
               key={i.id}
               href={href({ ...f, issuer: active ? null : i.name })}
-              className={`flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2.5 ${
+              className={`flex flex-col items-center gap-2 rounded-2xl border px-1 py-3.5 ${
                 active ? "border-neutral-900 bg-white" : "border-transparent bg-white"
               } ${canGet(i.name) ? "" : "opacity-40"}`}
             >
               {i.logoPath ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={`/card-images/${i.logoPath}`} alt="" className="h-7 w-7 object-contain" />
+                <img src={`/card-images/${i.logoPath}`} alt="" className="h-11 w-11 object-contain" />
               ) : (
-                <span className="h-7 w-7 rounded-full bg-neutral-100" />
+                <span className="h-11 w-11 rounded-full bg-neutral-100" />
               )}
-              <span className="w-full truncate text-center text-[11px] text-neutral-700">
+              <span className="w-full truncate text-center text-xs font-medium text-neutral-800">
                 {i.name.replace(/카드$/, "")}
               </span>
             </Link>

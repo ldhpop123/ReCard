@@ -65,9 +65,9 @@ async function IssuerList() {
           >
             {logoBy.get(r.name) ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={`/card-images/${logoBy.get(r.name)}`} alt="" className="h-9 w-9 shrink-0 object-contain" />
+              <img src={`/card-images/${logoBy.get(r.name)}`} alt="" className="h-11 w-11 shrink-0 object-contain" />
             ) : (
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-xs text-neutral-600">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-xs text-neutral-600">
                 {r.name.slice(0, 1)}
               </span>
             )}
