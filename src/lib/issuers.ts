@@ -32,10 +32,14 @@ export function fromDateInput(value: string, end = false): Date {
 }
 
 // "최근 6개월 이용·탈회 이력 없음" → 6, "탈회 후 1년 초과" → 12. 기간을 못 찾으면 null
+// "탈회 후 N개월/년", "직전·최근 N개월"을 먼저 본다 ("유효기간 만료 4개월 도래·탈회 후 7개월 경과" → 7)
 export function parseMonths(text: string | null | undefined): number | null {
   if (!text) return null;
-  const m = text.match(/(\d+)\s*개월/);
-  if (m) return Number(m[1]);
-  const y = text.match(/(\d+)\s*년/);
-  return y ? Number(y[1]) * 12 : null;
+  const toMonths = (n: string, unit: string) => (unit === "년" ? Number(n) * 12 : Number(n));
+  const after = text.match(/(?:탈회|해지)\s*후\s*(\d+)\s*(개월|년)/);
+  if (after) return toMonths(after[1], after[2]);
+  const recent = text.match(/(?:직전|최근)\s*(\d+)\s*(개월|년)/);
+  if (recent) return toMonths(recent[1], recent[2]);
+  const any = text.match(/(\d+)\s*(개월|년)(?!\s*\d)/);
+  return any ? toMonths(any[1], any[2]) : null;
 }
