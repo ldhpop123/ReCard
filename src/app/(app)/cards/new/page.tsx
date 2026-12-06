@@ -34,7 +34,8 @@ async function NewCardForm({ searchParams }: { searchParams: PageProps<"/cards/n
     issuer: event?.issuer ?? "",
     name: event?.cardName ?? "",
     issuedAt: toDateInput(today),
-    benefitAmount: event?.benefitAmount ?? "",
+    // 받을 혜택은 1차 캐시백 기준 ("최대 N만원"은 추가 이벤트까지 더한 금액)
+    benefitAmount: event?.primaryCashback ?? event?.benefitAmount ?? "",
     annualFee: event?.annualFee ?? "",
     spendTargetType: "CUMULATIVE",
     spendTarget: parseSpendTarget(event?.conditionText ?? null) ?? "",

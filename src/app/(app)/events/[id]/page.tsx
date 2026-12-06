@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/session";
 import { formatMonthDay, formatWon } from "@/lib/format";
 import { BenefitChange } from "@/components/benefit-change";
+import { PAYOUT_LABEL } from "@/lib/payout";
 
 export default function EventDetailPage({ params }: PageProps<"/events/[id]">) {
   return (
@@ -25,6 +26,15 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
   });
   if (!event) notFound();
 
+  // 같은 카드의 지난 이벤트(달별 1차 캐시백)
+  const past = event.cardKey
+    ? await prisma.event.findMany({
+        where: { source: "cardgorilla-past", cardKey: event.cardKey },
+        select: { id: true, month: true, primaryCashback: true, conditionText: true },
+        orderBy: { month: "desc" },
+      })
+    : [];
+
   return (
     <article>
       <nav className="pt-6 pb-4">
@@ -42,9 +52,16 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
           <p className="text-sm text-neutral-500">{event.issuer}</p>
           <h1 className="text-xl font-semibold">{event.cardName}</h1>
           <div className="mt-1 flex items-center gap-2">
-            <span className="text-lg font-semibold">{event.promoText ?? "-"}</span>
-            <BenefitChange current={event.benefitAmount} previous={event.prevBenefitAmount} />
+            <span className="text-lg font-semibold">
+              1차 {event.primaryCashback !== null ? formatWon(event.primaryCashback) : "-"}
+            </span>
+            {past[0] ? (
+              <BenefitChange current={event.primaryCashback} previous={past[0].primaryCashback} label="지난달" />
+            ) : (
+              <BenefitChange current={event.benefitAmount} previous={event.prevBenefitAmount} />
+            )}
           </div>
+          {event.promoText && <p className="text-sm text-neutral-500">{event.promoText}</p>}
         </div>
       </div>
 
@@ -63,6 +80,12 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
             </dd>
           </>
         )}
+        {event.payoutMethod && (
+          <>
+            <dt className="text-neutral-500">지급 방식</dt>
+            <dd>{PAYOUT_LABEL[event.payoutMethod]}</dd>
+          </>
+        )}
         {event.payoutText && (
           <>
             <dt className="text-neutral-500">혜택 제공일</dt>
@@ -70,6 +93,23 @@ async function EventDetail({ params }: { params: PageProps<"/events/[id]">["para
           </>
         )}
       </dl>
+
+      {past.length > 0 && (
+        <section className="mt-6">
+          <h2 className="text-sm font-medium text-neutral-500">지난 이벤트</h2>
+          <ul className="mt-2 divide-y divide-neutral-100 text-sm">
+            {past.map((p) => (
+              <li key={p.id} className="flex items-baseline justify-between gap-3 py-2">
+                <span className="shrink-0 text-neutral-500">{p.month?.replace("-", ".")}</span>
+                <span className="min-w-0 flex-1 truncate text-neutral-500">{p.conditionText}</span>
+                <span className="shrink-0 font-medium">
+                  1차 {p.primaryCashback !== null ? formatWon(p.primaryCashback) : "-"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {event.benefitChanges.length > 0 && (
         <section className="mt-6">

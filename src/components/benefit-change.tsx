@@ -1,12 +1,14 @@
 import { formatWon } from "@/lib/format";
 
-// 직전 수집 대비 혜택 금액이 늘었으면 ▲, 줄었으면 ▼와 차이를 보여준다.
+// 비교 대상보다 금액이 늘었으면 ▲, 줄었으면 ▼와 차이를 보여준다. label이 있으면 "지난달 ▲3만원"처럼 앞에 붙인다.
 export function BenefitChange({
   current,
   previous,
+  label,
 }: {
   current: number | null;
   previous: number | null;
+  label?: string;
 }) {
   if (current === null || previous === null || current === previous) return null;
   const up = current > previous;
@@ -16,8 +18,9 @@ export function BenefitChange({
       className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-medium ${
         up ? "bg-red-50 text-red-600" : "bg-blue-50 text-blue-600"
       }`}
-      title={`이전 ${formatWon(previous)}`}
+      title={`${label ?? "이전"} ${formatWon(previous)}`}
     >
+      {label && <span className="font-normal opacity-70">{label}</span>}
       {up ? "▲" : "▼"} {formatWon(diff)}
     </span>
   );
