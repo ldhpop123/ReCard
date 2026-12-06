@@ -112,15 +112,15 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
               key={i.id}
               href={href({ ...f, issuer: active ? null : i.name })}
               className={`flex flex-col items-center gap-2 rounded-2xl px-1 py-3.5 ${
-                active ? "bg-neutral-900 text-white" : "card text-neutral-800"
+                active ? "card text-neutral-900 ring-2 ring-neutral-900" : "card text-neutral-800"
               } ${canGet(i.name) ? "" : "opacity-40"}`}
             >
-              <span className={`flex h-12 w-12 items-center justify-center rounded-full ${active ? "bg-white" : "bg-neutral-100"}`}>
-                {i.logoPath ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={`/card-images/${i.logoPath}`} alt="" className="h-9 w-9 object-contain" />
-                ) : null}
-              </span>
+              {i.logoPath ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={`/card-images/${i.logoPath}`} alt="" className="h-14 w-14 object-contain" />
+              ) : (
+                <span className="h-14 w-14" />
+              )}
               <span className="w-full truncate text-center text-xs font-medium">{i.name.replace(/카드$/, "")}</span>
             </Link>
           );
@@ -165,9 +165,7 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
                 href={`/events/${e.id}`}
                 className={`card flex items-center gap-3 p-3 active:bg-neutral-50 ${canGet(e.issuer) ? "" : "opacity-40"}`}
               >
-                <div className="flex shrink-0 items-center justify-center rounded-xl bg-neutral-100 p-1">
-                  <CardImage path={e.imagePath} alt={e.cardName} />
-                </div>
+                <CardImage path={e.imagePath} alt={e.cardName} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1 text-xs text-neutral-600">
                     <span>{e.issuer}</span>
@@ -247,11 +245,11 @@ function Chip({ href, label, active }: { href: string; label: string; active: bo
 
 function CardImage({ path, alt }: { path: string | null; alt: string }) {
   if (!path) {
-    return <div className="h-16 w-11 shrink-0 rounded-md bg-neutral-100" />;
+    return <div className="h-12 w-12 shrink-0" />;
   }
   // 카드 이미지는 가로형·세로형이 섞여 있어서 틀 안에 맞춰 넣는다.
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={`/card-images/${path}`} alt={alt} className="h-16 w-16 shrink-0 object-contain" loading="lazy" />
+    <img src={`/card-images/${path}`} alt={alt} className="h-12 w-12 shrink-0 object-contain" loading="lazy" />
   );
 }
