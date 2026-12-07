@@ -24,14 +24,12 @@ const PAYOUT_GRACE_DAYS = 45; // 실적 마감 후 이만큼 지나도 혜택이
 
 type AgendaCard = CardInput & { id: string; name: string; checklist: unknown };
 
-// 카드 밖에서 오는 정보 (선택)
+// 카드 밖에서 오는 정보 (선택). 챙길 것은 내 카드에 대한 할 일만 보여준다.
 export type AgendaExtras = {
   applyBy?: Map<string, Date>; // 카드 ID → 응모 마감일 (이벤트 LLM 정리)
-  newEvents?: { id: string; issuer: string; cardName: string; primaryCashback: number | null }[]; // 최근 새 이벤트
 };
 
 const FAILED_SHOW_DAYS = 30; // 실적 미달은 마감 후 이만큼만 보여준다
-const MAX_NEW_EVENTS = 3;
 
 export function buildAgenda(cards: AgendaCard[], now = new Date(), extras: AgendaExtras = {}): AgendaItem[] {
   const items: AgendaItem[] = [];
@@ -143,25 +141,6 @@ export function buildAgenda(cards: AgendaCard[], now = new Date(), extras: Agend
         tone: "good",
       });
     }
-  }
-
-  // 새 이벤트: 지금 신규로 받을 수 있는 카드사의 최근 이벤트 (1차 캐시백 큰 순)
-  if (extras.newEvents?.length) {
-    const availability = issuerAvailability(cards, now);
-    extras.newEvents
-      .filter((e) => availability.get(e.issuer)?.available !== false)
-      .sort((a, b) => (b.primaryCashback ?? 0) - (a.primaryCashback ?? 0))
-      .slice(0, MAX_NEW_EVENTS)
-      .forEach((e) =>
-        items.push({
-          key: `new-${e.id}`,
-          href: `/events/${e.id}`,
-          title: `${e.issuer} · ${e.cardName}`,
-          text: e.primaryCashback ? `새 이벤트 · 1차 ${formatWon(e.primaryCashback)}` : "새 이벤트",
-          due: null,
-          tone: "good",
-        }),
-      );
   }
 
   // 지금 할 일 먼저, 그다음 기한 가까운 순

@@ -70,10 +70,7 @@ async function Home() {
     if (d) applyBy.set(c.id, d);
   }
 
-  // 새 이벤트: 최근 7일 안에 처음 보인 진행 중 이벤트
-  const newEvents = events.filter((e) => e.firstSeenAt.getTime() > now.getTime() - 7 * 86_400_000);
-
-  const agenda = buildAgenda(cards, now, { applyBy, newEvents });
+  const agenda = buildAgenda(cards, now, { applyBy });
   const active = cards.filter((c) => cardStatus(c, now) !== "CANCELLED");
 
   // 지금 받을 수 있는 1차 캐시백 큰 이벤트 (보유 중·재발급 제한 중인 카드사 제외, 카드사별 1개)
