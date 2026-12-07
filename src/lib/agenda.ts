@@ -24,7 +24,16 @@ const PAYOUT_GRACE_DAYS = 45; // 실적 마감 후 이만큼 지나도 혜택이
 
 type AgendaCard = CardInput & { id: string; name: string; checklist: unknown };
 
-export function buildAgenda(cards: AgendaCard[], now = new Date()): AgendaItem[] {
+// 카드 밖에서 오는 정보 (선택)
+export type AgendaExtras = {
+  applyBy?: Map<string, Date>; // 카드 ID → 응모 마감일 (이벤트 LLM 정리)
+  newEvents?: { id: string; issuer: string; cardName: string; primaryCashback: number | null }[]; // 최근 새 이벤트
+};
+
+const FAILED_SHOW_DAYS = 30; // 실적 미달은 마감 후 이만큼만 보여준다
+const MAX_NEW_EVENTS = 3;
+
+export function buildAgenda(cards: AgendaCard[], now = new Date(), extras: AgendaExtras = {}): AgendaItem[] {
   const items: AgendaItem[] = [];
 
   for (const card of cards) {
@@ -46,6 +55,35 @@ export function buildAgenda(cards: AgendaCard[], now = new Date()): AgendaItem[]
           tone: days <= 3 ? "urgent" : "normal",
         });
       }
+    }
+
+    // 응모 마감: 이벤트에서 등록했고, 체크리스트의 "응모" 항목을 아직 체크하지 않았을 때
+    const applyBy = extras.applyBy?.get(card.id);
+    if (applyBy && status === "SPENDING") {
+      const days = daysUntil(applyBy, now);
+      const applied = parseChecklist(card.checklist).some((i) => /응모/.test(i.label) && i.done);
+      if (!applied && days >= 0 && days <= WINDOW_DAYS) {
+        items.push({
+          key: `${card.id}-apply`,
+          href,
+          title: card.name,
+          text: "이벤트 응모하기 (안 하면 혜택 없음)",
+          due: applyBy,
+          tone: days <= 3 ? "urgent" : "normal",
+        });
+      }
+    }
+
+    // 실적 미달: 마감 후 30일 동안
+    if (status === "FAILED" && daysUntil(card.spendDeadline, now) >= -FAILED_SHOW_DAYS) {
+      items.push({
+        key: `${card.id}-failed`,
+        href,
+        title: card.name,
+        text: "실적 미달 · 혜택을 못 받아요. 유지할지 정리하세요",
+        due: null,
+        tone: "normal",
+      });
     }
 
     // 혜택 입금 확인: 예상 혜택 제공일 + 7일(없으면 실적 마감 후 45일)이 지나도 "혜택 받음"이 아님
@@ -73,7 +111,11 @@ export function buildAgenda(cards: AgendaCard[], now = new Date()): AgendaItem[]
 
     // 수령 체크리스트 남은 항목 (혜택 받기 전 카드)
     if (!card.benefitReceivedAt && status !== "FAILED") {
-      const left = parseChecklist(card.checklist).filter((i) => !i.done && i.label !== "혜택 입금 확인");
+      // 응모 마감 항목을 따로 보여주는 카드는 체크리스트의 응모 항목을 빼서 겹치지 않게 한다.
+      const hasApplyItem = items.some((i) => i.key === `${card.id}-apply`);
+      const left = parseChecklist(card.checklist).filter(
+        (i) => !i.done && i.label !== "혜택 입금 확인" && !(hasApplyItem && /응모/.test(i.label)),
+      );
       if (left.length > 0) {
         items.push({
           key: `${card.id}-checklist`,
@@ -101,6 +143,25 @@ export function buildAgenda(cards: AgendaCard[], now = new Date()): AgendaItem[]
         tone: "good",
       });
     }
+  }
+
+  // 새 이벤트: 지금 신규로 받을 수 있는 카드사의 최근 이벤트 (1차 캐시백 큰 순)
+  if (extras.newEvents?.length) {
+    const availability = issuerAvailability(cards, now);
+    extras.newEvents
+      .filter((e) => availability.get(e.issuer)?.available !== false)
+      .sort((a, b) => (b.primaryCashback ?? 0) - (a.primaryCashback ?? 0))
+      .slice(0, MAX_NEW_EVENTS)
+      .forEach((e) =>
+        items.push({
+          key: `new-${e.id}`,
+          href: `/events/${e.id}`,
+          title: `${e.issuer} · ${e.cardName}`,
+          text: e.primaryCashback ? `새 이벤트 · 1차 ${formatWon(e.primaryCashback)}` : "새 이벤트",
+          due: null,
+          tone: "good",
+        }),
+      );
   }
 
   // 지금 할 일 먼저, 그다음 기한 가까운 순

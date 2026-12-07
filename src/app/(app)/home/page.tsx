@@ -9,6 +9,8 @@ import { PAYOUT_LABEL } from "@/lib/payout";
 import { cardImagePaths } from "@/lib/card-images";
 import { CardThumb } from "@/components/card-thumb";
 import { StatusChip } from "../cards/status-chip";
+import { parseSummary } from "@/lib/summary-schema";
+import { CrawlWarning } from "@/components/crawl-warning";
 
 export default function HomePage() {
   return (
@@ -33,7 +35,7 @@ async function Home() {
   const [cards, events] = await Promise.all([
     prisma.card.findMany({
       where: { userId: session.user.id },
-      include: { spends: true, event: { select: { imagePath: true } } },
+      include: { spends: true, event: { select: { imagePath: true, contentHash: true } } },
       orderBy: { spendDeadline: "asc" },
     }),
     prisma.event.findMany({
@@ -52,7 +54,26 @@ async function Home() {
     .reduce((s, c) => s + Math.max(0, profit(c, now).expected + c.annualFee), 0);
   const net = received - fees;
 
-  const agenda = buildAgenda(cards, now);
+  // 응모 마감: 카드가 연결된 이벤트의 LLM 정리에서
+  const hashes = cards.map((c) => c.event?.contentHash).filter((h): h is string => !!h);
+  const summaries = hashes.length
+    ? await prisma.eventSummary.findMany({ where: { contentHash: { in: hashes } }, select: { contentHash: true, data: true } })
+    : [];
+  const applyByHash = new Map<string, Date>();
+  for (const s of summaries) {
+    const applyBy = parseSummary(s.data)?.applyBy;
+    if (applyBy) applyByHash.set(s.contentHash, new Date(`${applyBy}T23:59:59+09:00`));
+  }
+  const applyBy = new Map<string, Date>();
+  for (const c of cards) {
+    const d = c.event?.contentHash ? applyByHash.get(c.event.contentHash) : undefined;
+    if (d) applyBy.set(c.id, d);
+  }
+
+  // 새 이벤트: 최근 7일 안에 처음 보인 진행 중 이벤트
+  const newEvents = events.filter((e) => e.firstSeenAt.getTime() > now.getTime() - 7 * 86_400_000);
+
+  const agenda = buildAgenda(cards, now, { applyBy, newEvents });
   const active = cards.filter((c) => cardStatus(c, now) !== "CANCELLED");
 
   // 지금 받을 수 있는 1차 캐시백 큰 이벤트 (보유 중·재발급 제한 중인 카드사 제외, 카드사별 1개)
@@ -70,6 +91,7 @@ async function Home() {
 
   return (
     <>
+      <CrawlWarning />
       {/* 인사 */}
       <header className="flex items-end justify-between pt-6 pb-4">
         <div>

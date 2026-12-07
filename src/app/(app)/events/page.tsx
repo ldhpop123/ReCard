@@ -6,6 +6,7 @@ import { formatMonthDay, formatWon } from "@/lib/format";
 import { daysUntil, issuerAvailability, type IssuerAvailability } from "@/lib/card-logic";
 import { isPayoutKey, PAYOUT_KEYS, PAYOUT_LABEL, type PayoutMethodKey } from "@/lib/payout";
 import { BenefitChange, NewBadge } from "@/components/benefit-change";
+import { CrawlWarning } from "@/components/crawl-warning";
 
 export default function EventsPage({ searchParams }: PageProps<"/events">) {
   return (
@@ -84,6 +85,7 @@ async function EventList({ searchParams }: { searchParams: PageProps<"/events">[
 
   return (
     <>
+      <CrawlWarning />
       {/* 요약: 어두운 카드 */}
       <section className="rounded-3xl bg-neutral-900 p-5 text-white">
         <div className="flex items-end justify-between gap-3">

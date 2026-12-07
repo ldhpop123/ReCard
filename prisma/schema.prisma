@@ -141,6 +141,19 @@ model Event {
   @@index([cardKey, month])
 }
 
+// 수집기 실행 기록. 웹앱은 마지막 성공이 오래됐거나 실패했으면 경고를 띄운다.
+model CrawlRun {
+  id            String    @id @default(cuid())
+  startedAt     DateTime  @default(now())
+  finishedAt    DateTime?
+  ok            Boolean   @default(false) // 모든 카드사 수집 성공
+  liveCount     Int       @default(0) // 저장한 진행 중 이벤트 수
+  failedIssuers String[] // 실패한 카드사
+  error         String? // 실행 전체가 실패했을 때의 오류
+
+  @@index([startedAt])
+}
+
 // 카드고릴라 카드 상세(/card/detail/{cardKey})에서 가져온 카드 정보. 카드 등록 때 연회비를 채운다.
 model CardInfo {
   cardKey        String   @id // 카드고릴라 카드 ID

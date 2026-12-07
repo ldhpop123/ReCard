@@ -419,12 +419,13 @@ async function crawlCardInfo(page: Page) {
   if (todo.length) console.log(`  카드 정보(연회비): ${saved}/${todo.length}건`);
 }
 
-async function crawlOnce() {
+async function crawlOnce(): Promise<{ total: number; failedIssuers: string[] }> {
   const runStartedAt = new Date();
   await mkdir(IMAGE_DIR, { recursive: true });
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: "ko-KR" });
   const doneIssuers: string[] = [];
+  const failedIssuers: string[] = [];
   let total = 0;
 
   try {
@@ -441,6 +442,7 @@ async function crawlOnce() {
         doneIssuers.push(issuerPage.issuer);
       } catch (e) {
         console.error(`  ${issuerPage.issuer}: 실패`, (e as Error).message);
+        failedIssuers.push(issuerPage.issuer);
       }
     }
 
@@ -475,17 +477,38 @@ async function crawlOnce() {
   // 원문이 새로 생기거나 바뀐 이벤트만 LLM으로 정리한다.
   await summarizeNewEvents(prisma).catch((e) => console.error("LLM 정리 실패", e));
   await applySummaries(prisma).catch((e) => console.error("LLM 정리 반영 실패", e));
+
+  // 카드사를 하나도 못 읽었으면 실행 실패로 본다 (사이트 구조가 바뀐 경우 등)
+  if (doneIssuers.length === 0) throw new Error("카드사 이벤트를 하나도 읽지 못했다");
+  return { total, failedIssuers };
+}
+
+// 실행 기록: 시작할 때 한 줄 만들고, 끝나면 결과를 채운다. 웹앱이 이걸 보고 수집이 멈췄는지 판단한다.
+async function recordedCrawl() {
+  const run = await prisma.crawlRun.create({ data: { failedIssuers: [] } }).catch(() => null);
+  try {
+    const { total, failedIssuers } = await crawlOnce();
+    if (run) {
+      await prisma.crawlRun.update({
+        where: { id: run.id },
+        data: { finishedAt: new Date(), ok: failedIssuers.length === 0, liveCount: total, failedIssuers },
+      });
+    }
+  } catch (e) {
+    console.error("수집 실패", e);
+    if (run) {
+      await prisma.crawlRun
+        .update({ where: { id: run.id }, data: { finishedAt: new Date(), ok: false, error: String((e as Error).message ?? e).slice(0, 500) } })
+        .catch(() => {});
+    }
+  }
 }
 
 async function main() {
   const loop = process.argv.includes("--loop");
   const hours = Number(process.env.CRAWL_INTERVAL_HOURS ?? 12);
   do {
-    try {
-      await crawlOnce();
-    } catch (e) {
-      console.error("수집 실패", e);
-    }
+    await recordedCrawl();
     if (loop) {
       console.log(`${hours}시간 뒤 다시 수집`);
       await sleep(hours * 60 * 60 * 1000);
