@@ -97,7 +97,7 @@ export function CardForm({
         <Field label="유지 조건 (개월)" hint="혜택 받은 뒤 이 기간 안에 탈회하면 환수">
           <input type="number" inputMode="numeric" name="retentionMonths" defaultValue={values.retentionMonths} required min={0} max={60} className={input} />
         </Field>
-        <Field label="재발급 제한 (개월)" hint="해지 후 신규로 인정받기까지">
+        <Field label="재발급 제한 (개월)" hint="이용 기준 카드사는 마지막 사용 후, 탈회 기준은 탈회 후 개월 수">
           <input type="number" inputMode="numeric" name="reissueBlockMonths" defaultValue={values.reissueBlockMonths} required min={0} max={60} className={input} />
         </Field>
       </div>

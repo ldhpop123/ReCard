@@ -141,15 +141,25 @@ export async function cancelCard(cardId: string, formData: FormData) {
   refresh();
 }
 
-export async function undoCardState(cardId: string, field: "benefit" | "cancel") {
-  z.enum(["benefit", "cancel"]).parse(field);
+// 카드 정지: 해지·탈회가 아니라 환수에는 안 걸린다. 탈회 기준 카드사의 신규 자격에는 도움이 안 된다.
+export async function suspendCard(cardId: string, formData: FormData) {
+  await ownCard(cardId);
+  const v = z.object({ suspendedAt: date }).parse(Object.fromEntries(formData));
+  await prisma.card.update({ where: { id: cardId }, data: { suspendedAt: fromDateInput(v.suspendedAt) } });
+  refresh();
+}
+
+export async function undoCardState(cardId: string, field: "benefit" | "cancel" | "suspend") {
+  z.enum(["benefit", "cancel", "suspend"]).parse(field);
   await ownCard(cardId);
   await prisma.card.update({
     where: { id: cardId },
     data:
       field === "benefit"
         ? { benefitReceivedAt: null, benefitReceivedAmount: null }
-        : { cancelledAt: null },
+        : field === "cancel"
+          ? { cancelledAt: null }
+          : { suspendedAt: null },
   });
   refresh();
 }

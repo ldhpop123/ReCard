@@ -1,4 +1,5 @@
 // 카드 한 장의 실적·상태·순이익·재발급 가능일 계산. 기획안의 "계산 로직" 표를 따른다.
+import { reissueRuleFor } from "@/lib/issuers";
 
 export type CardInput = {
   issuer: string;
@@ -12,6 +13,7 @@ export type CardInput = {
   reissueBlockMonths: number;
   expectedPayoutAt: Date | null;
   benefitReceivedAt: Date | null;
+  suspendedAt?: Date | null;
   benefitReceivedAmount: number | null;
   cancelledAt: Date | null;
   spends: { amount: number; spentAt: Date }[];
@@ -91,9 +93,27 @@ export function retentionEndsAt(card: CardInput): Date {
   return addMonths(retentionStartsAt(card), card.retentionMonths);
 }
 
-// 재발급 가능일 = 해지일(해지 전이면 유지 조건 종료일) + 재발급 제한 개월
+// 마지막 사용일: 기록한 사용액 중 가장 늦은 날. 기록이 없으면 실적 마감일까지 썼다고 본다.
+export function lastUsedAt(card: CardInput): Date {
+  const latest = card.spends.reduce<Date | null>((max, s) => (!max || s.spentAt > max ? s.spentAt : max), null);
+  return latest && latest > card.spendDeadline ? latest : card.spendDeadline;
+}
+
+// 재발급(다시 신규로 인정받는) 가능일. 카드사 기준에 따라 다르다 (lib/issuers.ts REISSUE_RULES).
+// - 이용 기준: 마지막 사용일 + N개월 (탈회 이력도 따지는 카드사는 탈회일 + N개월과 비교해 늦은 날)
+// - 탈회 기준: 탈회일 + N개월. 아직 탈회 전이면 유지 조건이 끝나는 날 탈회한다고 보고 어림한다.
 export function reissueAvailableAt(card: CardInput): Date {
-  return addMonths(card.cancelledAt ?? retentionEndsAt(card), card.reissueBlockMonths);
+  const rule = reissueRuleFor(card.issuer);
+  const months = card.reissueBlockMonths;
+  if (rule.basis === "USAGE") {
+    const byUsage = addMonths(lastUsedAt(card), months);
+    if (rule.cancelCounts && card.cancelledAt) {
+      const byCancel = addMonths(card.cancelledAt, months);
+      return byCancel > byUsage ? byCancel : byUsage;
+    }
+    return byUsage;
+  }
+  return addMonths(card.cancelledAt ?? retentionEndsAt(card), months);
 }
 
 export function cardStatus(card: CardInput, now = new Date()): CardStatus {
@@ -114,8 +134,9 @@ export function profit(card: CardInput, now = new Date()) {
   return { net: received - card.annualFee, expected: expectedBenefit - card.annualFee };
 }
 
-// 카드사별로 지금 신규 혜택을 받을 수 있는지: 그 카드사 카드가 모두 해지됐고, 가장 늦은 재발급 가능일이 지났을 때
-// 해지하지 않은 카드는 유지 조건 종료일에 해지한다고 보고 가능일을 어림한다.
+// 카드사별로 지금 신규 혜택을 받을 수 있는지: 그 카드사 카드들의 가장 늦은 재발급 가능일이 지났을 때.
+// 탈회 기준 카드사는 카드를 갖고 있으면(정지 포함) 안 되므로 holding이면 불가.
+// 이용 기준 카드사는 갖고 있어도 되므로 holding으로 막지 않는다.
 export type IssuerAvailability = { available: boolean; availableAt: Date; holding: boolean };
 
 export function issuerAvailability(cards: CardInput[], now = new Date()): Map<string, IssuerAvailability> {
@@ -126,7 +147,7 @@ export function issuerAvailability(cards: CardInput[], now = new Date()): Map<st
     byIssuer.set(card.issuer, {
       available: false,
       availableAt: prev && prev.availableAt > at ? prev.availableAt : at,
-      holding: (prev?.holding ?? false) || !card.cancelledAt,
+      holding: (prev?.holding ?? false) || (!card.cancelledAt && reissueRuleFor(card.issuer).basis === "CANCEL"),
     });
   }
   for (const v of byIssuer.values()) v.available = !v.holding && v.availableAt <= now;

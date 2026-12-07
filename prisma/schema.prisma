@@ -208,6 +208,7 @@ model Card {
   benefitReceivedAt     DateTime?
   benefitReceivedAmount Int?
   cancelledAt           DateTime?
+  suspendedAt           DateTime? // 카드 정지. 해지·탈회가 아니라서 환수에는 안 걸리지만, 탈회 기준 카드사의 신규 자격에도 도움이 안 된다
 
   checklist Json? // 수령 유의사항 체크리스트 [{ label, done }]
   memo      String?

@@ -6,6 +6,7 @@ import { requireSession } from "@/lib/session";
 import { formatWon } from "@/lib/format";
 import { toDateInput } from "@/lib/issuers";
 import {
+  lastUsedAt,
   cardStatus,
   daysUntil,
   profit,
@@ -21,10 +22,12 @@ import {
   deleteSpend,
   markBenefitReceived,
   removeChecklistItem,
+  suspendCard,
   toggleChecklistItem,
   undoCardState,
 } from "../actions";
 import { parseChecklist } from "@/lib/checklist";
+import { reissueRuleFor } from "@/lib/issuers";
 import { StatusChip } from "../status-chip";
 import { cardImagePaths } from "@/lib/card-images";
 import { CardThumb } from "@/components/card-thumb";
@@ -254,6 +257,15 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
               <button className="shrink-0 rounded-lg bg-neutral-900 px-3 text-sm font-medium text-white">받음</button>
             </form>
           )}
+          {!card.cancelledAt &&
+            (card.suspendedAt ? (
+              <Done label={`정지함 · ${fmtDate(card.suspendedAt)}`} undo={undoCardState.bind(null, card.id, "suspend")} />
+            ) : (
+              <form action={suspendCard.bind(null, card.id)} className="flex gap-2">
+                <input type="date" name="suspendedAt" defaultValue={today} required className={`${input} min-w-0 flex-1`} />
+                <button className="shrink-0 rounded-lg border border-neutral-300 bg-white px-3 text-sm">정지</button>
+              </form>
+            ))}
           {card.cancelledAt ? (
             <Done label={`해지함 · ${fmtDate(card.cancelledAt)}`} undo={undoCardState.bind(null, card.id, "cancel")} />
           ) : (
@@ -269,6 +281,8 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
           )}
         </div>
       </SectionCard>
+
+      <ReissueGuide card={card} reissueAt={reissueAt} retentionEnd={retentionEnd} now={now} />
 
       {card.memo && (
         <SectionCard title="메모">
@@ -291,6 +305,51 @@ async function CardDetail({ params }: { params: PageProps<"/cards/[id]">["params
         </form>
       </div>
     </article>
+  );
+}
+
+// 다시 신규로 받으려면: 카드사 기준(이용 이력 / 탈회)에 따라 설명한다.
+function ReissueGuide({
+  card,
+  reissueAt,
+  retentionEnd,
+  now,
+}: {
+  card: Parameters<typeof lastUsedAt>[0] & { issuer: string; reissueBlockMonths: number; suspendedAt: Date | null; cancelledAt: Date | null };
+  reissueAt: Date;
+  retentionEnd: Date;
+  now: Date;
+}) {
+  const rule = reissueRuleFor(card.issuer);
+  const months = card.reissueBlockMonths;
+  const days = daysUntil(reissueAt, now);
+  return (
+    <SectionCard title="다시 신규로 받으려면" aside={rule.basis === "USAGE" ? "이용 이력 기준" : "탈회 기준"}>
+      <p className="mt-3 flex items-baseline justify-between">
+        <span className="text-xl font-semibold tracking-tight">{fmtDate(reissueAt)}</span>
+        <span className={`text-sm font-medium ${days <= 0 ? "text-neutral-900" : "text-neutral-600"}`}>
+          {days <= 0 ? "지금 가능" : `D-${days}`}
+        </span>
+      </p>
+      <p className="mt-1 text-xs text-neutral-600">{card.issuer} 신규 기준: {rule.rule}</p>
+      <ul className="mt-3 space-y-1.5 text-sm text-neutral-800">
+        {rule.basis === "USAGE" ? (
+          <>
+            <li>· 카드는 해지하지 않아도 돼요. 마지막 사용일({fmtDate(lastUsedAt(card))})부터 {months}개월 동안 결제가 없으면 돼요.</li>
+            <li>· 통신비·교통·구독 같은 정기결제도 결제 이력으로 쳐요. 미리 다른 카드로 옮기세요.</li>
+            {rule.cancelCounts && <li>· 이 카드사는 탈회 이력도 봐요. 탈회하면 그날부터 다시 {months}개월을 기다려야 해요.</li>}
+            <li>· 환수를 피하려면 유지 조건({fmtDate(retentionEnd)})까지는 탈회하지 마세요.</li>
+          </>
+        ) : (
+          <>
+            <li>· 이 카드사는 탈회하고 {months}개월이 지나야 신규로 인정돼요. 갖고 있는 동안은 안 돼요.</li>
+            <li>· 정지는 카드를 갖고 있는 상태라 도움이 안 돼요.{card.suspendedAt ? " (지금 정지 중)" : ""}</li>
+            <li>· 유지 조건({fmtDate(retentionEnd)}) 전에 탈회하면 혜택이 환수될 수 있어요.</li>
+            {!card.cancelledAt && <li>· 날짜는 유지 조건이 끝나는 날 탈회한다고 보고 어림한 거예요.</li>}
+          </>
+        )}
+      </ul>
+    </SectionCard>
   );
 }
 

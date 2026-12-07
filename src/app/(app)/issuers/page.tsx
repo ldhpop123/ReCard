@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/session";
 import { formatWon } from "@/lib/format";
 import { cardStatus, daysUntil, issuerAvailability } from "@/lib/card-logic";
-import { ISSUERS, isExcludedIssuer } from "@/lib/issuers";
+import { ISSUERS, isExcludedIssuer, reissueRuleFor } from "@/lib/issuers";
 
 export default function IssuersPage() {
   return (
@@ -52,7 +52,7 @@ async function IssuerList() {
     const mine = cards.filter((c) => c.issuer === name);
     const holding = mine.filter((c) => cardStatus(c, now) !== "CANCELLED");
     const state: "available" | "holding" | "blocked" = !info || info.available ? "available" : info.holding ? "holding" : "blocked";
-    return { name, info, mine, holding, state, best: bestBy.get(name) };
+    return { name, info, mine, holding, state, best: bestBy.get(name), rule: reissueRuleFor(name) };
   });
 
   return (
@@ -74,10 +74,17 @@ async function IssuerList() {
             <div className="min-w-0 flex-1">
               <p className="font-medium">{r.name}</p>
               <p className="truncate text-xs text-neutral-600">
-                {r.state === "available" && (r.mine.length ? "제한 기간 끝남" : "보유 이력 없음")}
+                <span className="mr-1 rounded bg-neutral-100 px-1 py-px text-[10px] text-neutral-700">
+                  {r.rule.basis === "USAGE" ? "이용 기준" : "탈회 기준"}
+                </span>
+                {r.state === "available" && (r.mine.length ? "지금 신규 가능" : "보유 이력 없음")}
                 {r.state === "holding" &&
-                  `보유 중 ${r.holding.map((c) => c.name).join(", ")} · 해지 후 ${r.info ? fmtDate(r.info.availableAt) : ""}쯤 가능`}
-                {r.state === "blocked" && r.info && `${fmtDate(r.info.availableAt)}부터 가능`}
+                  `보유 중 · 탈회하면 ${r.info ? fmtDate(r.info.availableAt) : ""}쯤 가능`}
+                {r.state === "blocked" &&
+                  r.info &&
+                  (r.rule.basis === "USAGE" && r.holding.length
+                    ? `안 쓰고 유지하면 ${fmtDate(r.info.availableAt)}부터 가능`
+                    : `${fmtDate(r.info.availableAt)}부터 가능`)}
                 {r.best && <span> · 이벤트 {r.best._count}개, 1차 최대 {formatWon(r.best._max.primaryCashback ?? 0)}</span>}
               </p>
             </div>

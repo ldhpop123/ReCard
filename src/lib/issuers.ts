@@ -63,3 +63,27 @@ export function parsePayoutDate(text: string | null | undefined): string | null 
   }
   return null;
 }
+
+// ---------- 카드사별 신규 기준 ----------
+// 2026년 12월 수집한 카드고릴라 이벤트 원문 기준. 카드사가 기준을 바꾸면 여기만 고친다.
+// - USAGE: "직전 N개월 결제(이용) 이력 없음". 카드를 유지한 채 N개월 안 쓰면 다시 신규.
+//          cancelCounts면 탈회 이력도 따진다(탈회하면 그날부터 다시 N개월).
+// - CANCEL: "보유 이력 없음" 또는 "탈회 후 N개월". 탈회해야 하고, 정지는 보유로 친다.
+export type ReissueBasis = "USAGE" | "CANCEL";
+export type ReissueRule = { basis: ReissueBasis; cancelCounts: boolean; rule: string };
+
+export const REISSUE_RULES: Record<string, ReissueRule> = {
+  삼성카드: { basis: "USAGE", cancelCounts: true, rule: "직전 6개월 결제·탈회 이력 없음 (정기결제·후불하이패스 포함)" },
+  신한카드: { basis: "USAGE", cancelCounts: true, rule: "직전 6개월 이용·탈회 이력 없음" },
+  KB국민카드: { basis: "USAGE", cancelCounts: false, rule: "직전 6개월 결제 이력 없음 (KB BC 포함)" },
+  롯데카드: { basis: "USAGE", cancelCounts: true, rule: "직전 6개월 결제 이력 없음, 탈회 이력 없음" },
+  하나카드: { basis: "USAGE", cancelCounts: false, rule: "직전 6개월 결제 등 이력 없음 (해외결제·카드대출 포함)" },
+  IBK기업은행: { basis: "CANCEL", cancelCounts: true, rule: "직전 6개월 IBK 신용카드 보유 이력 없음" },
+  NH농협카드: { basis: "CANCEL", cancelCounts: true, rule: "최초 발급 또는 탈회 후 7개월 경과" },
+  현대카드: { basis: "CANCEL", cancelCounts: true, rule: "최초 발급 또는 탈회 후 1년 초과" },
+};
+
+// 모르는 카드사는 보수적으로 탈회 기준으로 본다.
+export function reissueRuleFor(issuer: string): ReissueRule {
+  return REISSUE_RULES[issuer] ?? { basis: "CANCEL", cancelCounts: true, rule: "카드사 기준 확인 필요" };
+}
